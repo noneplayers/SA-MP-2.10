@@ -24,6 +24,7 @@ import com.downloader.PRDownloader;
 import com.downloader.PRDownloaderConfig;
 import com.downloader.Progress;
 import com.joom.paranoid.Obfuscate;
+import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.data.FilesData;
 import com.samp.mobile.launcher.util.Util;
 
@@ -137,7 +138,7 @@ public class UpdateService extends Service {
     void startUpdating()
     {
         setUpdateStatus(UpdateActivity.UpdateStatus.CheckUpdate);
-        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest("https://samp-mobile.shop/client_config.json", new Response.Listener<String>() {
+        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest(HorizonConfig.CLIENT_CONFIG_URL, new Response.Listener<String>() {
             @Override
             public void onResponse(String response) {
                 try {
@@ -379,7 +380,7 @@ public class UpdateService extends Service {
             Log.d("x1y2z", "startDataUpdating " + mUpdateGameDataSize + " " + mUpdateGameDataSizeUpdated);
 
             mDownloadingStatus = true;
-            PRDownloader.download("https://samp-mobile.shop/files/" + arrayList.get(intRef.element), string.replace(arrayList1.get(intRef.element).toString(), ""), String.valueOf(arrayList1.get(intRef.element))).build().setOnStartOrResumeListener(null).setOnPauseListener(null).setOnCancelListener(null).setOnProgressListener(new OnProgressListener() {
+            PRDownloader.download(HorizonConfig.FILES_BASE_URL + arrayList.get(intRef.element), string.replace(arrayList1.get(intRef.element).toString(), ""), String.valueOf(arrayList1.get(intRef.element))).build().setOnStartOrResumeListener(null).setOnPauseListener(null).setOnCancelListener(null).setOnProgressListener(new OnProgressListener() {
                 @Override
                 public void onProgress(Progress progress) {
                     mDownloadingStatus = true;
@@ -531,7 +532,7 @@ public class UpdateService extends Service {
             e.printStackTrace();
         }
         if (packageInfo == null) {
-            Log.e("UpdateService", "Unable to read the installed Las Venturas RP package version");
+            Log.e("UpdateService", "Unable to read the installed Horizon RP package version");
             return true;
         }
         Log.d("x1y2z", "isGameUpdateExists -> currentVersion " + packageInfo.versionCode + " | mUpdateVersion " + this.mUpdateVersion);

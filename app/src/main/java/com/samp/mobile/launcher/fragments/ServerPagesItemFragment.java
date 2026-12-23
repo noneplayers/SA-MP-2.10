@@ -86,8 +86,8 @@ public class ServerPagesItemFragment extends Fragment {
                 @Override
                 public void onClick(View view) {
                     Log.d("gor", "clicked add server button");
-                    builder.setMessage("Write me to add here your server (25$ per month)!\nTelegram: @gorgrigoryan18\n" +
-                                    "Discord: x1y2z")
+                    builder.setMessage("Horizon RP — Los Santos Next Generation is the featured server in this launcher.\n" +
+                                    "To list another server, contact the Horizon RP team on Discord.")
                             .setCancelable(false)
                             .setPositiveButton("Ok", new DialogInterface.OnClickListener() {
                                 public void onClick(DialogInterface dialog, int id) {

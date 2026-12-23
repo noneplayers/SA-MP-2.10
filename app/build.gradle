@@ -7,16 +7,17 @@ plugins {
 android {
     signingConfigs {
         debug {
+            // Local dev signing only — never commit real keystores/passwords.
             storeFile file("../../keys/new.jks")
-            storePassword "123123"
-            keyAlias "key0"
-            keyPassword "123123"
+            storePassword System.getenv("HORIZON_KEYSTORE_PASSWORD") ?: "123123"
+            keyAlias System.getenv("HORIZON_KEY_ALIAS") ?: "key0"
+            keyPassword System.getenv("HORIZON_KEY_PASSWORD") ?: "123123"
         }
         release {
             storeFile file("../../keys/new.jks")
-            storePassword "123123"
-            keyAlias "key0"
-            keyPassword "123123"
+            storePassword System.getenv("HORIZON_KEYSTORE_PASSWORD") ?: "123123"
+            keyAlias System.getenv("HORIZON_KEY_ALIAS") ?: "key0"
+            keyPassword System.getenv("HORIZON_KEY_PASSWORD") ?: "123123"
         }
     }
     compileSdk 34
@@ -27,8 +28,8 @@ android {
         applicationId "com.samp.mobile"
         minSdk 26
         targetSdk 34
-        versionCode 105
-        versionName "0.8.2.1"
+        versionCode 2100
+        versionName "2.1.0-horizon"
 
         multiDexEnabled true
 
@@ -59,8 +60,8 @@ android {
 
     buildTypes {
         debug {
-            debuggable false
-            jniDebuggable false
+            debuggable true
+            jniDebuggable true
             minifyEnabled false
 
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

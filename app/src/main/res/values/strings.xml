@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Las Venturas RP</string>
-    <string name="launcher_subtitle">Las Venturas Roleplay</string>
-    <string name="launcher_original">Las Venturas RP launcher</string>
+    <string name="app_name">Horizon RP</string>
+    <string name="launcher_subtitle">Horizon RP — Los Santos Next Generation</string>
+    <string name="launcher_original">Horizon RP launcher</string>
     <string name="no_permissions">تحتاج اللعبة إلى صلاحيات التخزين والمايك حتى تعمل.</string>
     <string name="action_settings">Settings</string>
     <!-- Strings used for fragments for navigation -->

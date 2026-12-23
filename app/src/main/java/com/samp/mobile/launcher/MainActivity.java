@@ -37,6 +37,7 @@ import com.samp.mobile.R;
 import com.samp.mobile.launcher.adapters.FavouriteServerAdapter;
 import com.samp.mobile.launcher.adapters.ServerAdapter;
 import com.samp.mobile.launcher.config.Config;
+import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.data.FavoritesInfo;
 import com.samp.mobile.launcher.fragments.HomeFragment;
 import com.samp.mobile.launcher.fragments.ServerPagesItemFragment;
@@ -146,8 +147,8 @@ public class MainActivity extends AppCompatActivity {
         }
         ((ImageView)tabLayout.getTabAt(0).getCustomView().findViewById(R.id.imageView2)).setBackgroundResource(tabSelectedImages[0]);
 
-        // Las Venturas RP is the built-in server for this branded client.
-        FavoritesInfo.AddServer(this, 0, 0, "142.132.203.47", 21299);
+        // Horizon RP — Los Santos Next Generation is the built-in server for this client.
+        FavoritesInfo.AddServer(this, 0, 0, HorizonConfig.SERVER_IP, HorizonConfig.SERVER_PORT);
         getServersInfo();
         getFavoriteServersInfo();
     }
@@ -164,7 +165,7 @@ public class MainActivity extends AppCompatActivity {
     public boolean getServersInfo()
     {
         final boolean[] z = {false};
-        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest("https://samp-mobile.shop/hosted.json", new Response.Listener<String>() {
+        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest(HorizonConfig.HOSTED_SERVERS_URL, new Response.Listener<String>() {
 
             @Override
             public void onResponse(String response) {
@@ -229,7 +230,7 @@ public class MainActivity extends AppCompatActivity {
         {
             String favoriteIp = FavoritesInfo.getServerList(this).get(i).ip;
             int favoritePort = FavoritesInfo.getServerList(this).get(i).port;
-            String favoriteName = ("142.132.203.47".equals(favoriteIp) && favoritePort == 21299) ? "Las Venturas RP" : "Loading...";
+            String favoriteName = (HorizonConfig.SERVER_IP.equals(favoriteIp) && favoritePort == HorizonConfig.SERVER_PORT) ? HorizonConfig.SERVER_SHORT_NAME : "Loading...";
             SAMPServerInfo serverInfo = new SAMPServerInfo(i, i, favoriteName, favoriteIp, favoritePort, 0, 0, 0, 0, 0, "Arabic");
             serverInfo.setFavorite(true);
             serverInfo.setQueried(false);

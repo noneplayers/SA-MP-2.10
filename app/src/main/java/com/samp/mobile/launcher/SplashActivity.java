@@ -182,7 +182,7 @@ public class SplashActivity extends AppCompatActivity {
                 if (valueOf2 == UpdateActivity.GameStatus.UpdateRequired) {
                     if(!new SharedPreferenceCore().getBoolean(SplashActivity.this, "MODIFIED_DATA")) {
                         if(!isFinishing()) {
-                            builder.setMessage("Las Venturas RP game data update found!\nDo you want to update?")
+                            builder.setMessage("Horizon RP game data update found!\nDo you want to update?")
                                     .setCancelable(false)
                                     .setPositiveButton("Update", new DialogInterface.OnClickListener() {
                                         public void onClick(DialogInterface dialog, int id) {
