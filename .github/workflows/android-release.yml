@@ -65,7 +65,7 @@ jobs:
           test -s "$APK"
           unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/lib(GTASA|samp)\.so'
           unzip -l "$APK" | grep -E 'assets/Text/american\.gxt|mipmap-.*/ic_launcher\.png'
-          apksigner verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK"
 
       - name: Upload Las Venturas RP APK
