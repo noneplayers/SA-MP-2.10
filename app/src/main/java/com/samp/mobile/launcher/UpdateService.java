@@ -531,7 +531,7 @@ public class UpdateService extends Service {
             e.printStackTrace();
         }
         if (packageInfo == null) {
-            Log.e("UpdateService", "Unable to read the installed Horizon RP package version");
+            Log.e("UpdateService", "Unable to read the installed Las Venturas RP package version");
             return true;
         }
         Log.d("x1y2z", "isGameUpdateExists -> currentVersion " + packageInfo.versionCode + " | mUpdateVersion " + this.mUpdateVersion);
