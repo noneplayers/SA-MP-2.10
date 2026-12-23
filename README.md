@@ -48,9 +48,22 @@
 - **`SplashActivity`**: `apply()` بدل `commit()`
 - إزالة بقايا هوية **Las Venturas** من ملفات Actions وتوحيدها على Horizon RP، وإصلاح خطأ إملائي `Adress` → `Address`
 
+### إصلاح خروج اللعبة الفوري (2.1.1-horizon)
+
+من سجل Logcat حقيقي من جهاز المستخدم: اللعبة كانت تخرج فوراً بـ `SuperNotCalledException: Activity {com.samp.mobile/com.samp.mobile.game.SAMP} did not call through to super.onCreate()`.
+
+السبب بسلسلتين مترابطتين:
+1. ملف `Textures/fonts/JapaneseFont.png` كان **مفقوداً أصلاً من أصول المشروع** (مذكور في `assetfile.txt` لكن غير موجود)، فكان `ConfigValidator` يفشل دائماً (`gameAssetsReady=false valid=false`) على كل جهاز.
+2. `GTASA.onCreate` كان يفحص الملفات **قبل** `super.onCreate()` وعند الفشل يعمل `finish(); return;` بدون استدعاء `super` — وهذا وحده كراش قاتل في أندرويد.
+
+الإصلاح:
+- إضافة `JapaneseFont.png` الناقص (أطلس خط 512x512 بنفس مواصفات `RussianFont.png` الموجود)، فصار كل ما في `assetfile.txt` موجوداً فعلياً.
+- نقل `super.onCreate(bundle)` لأول سطر في `GTASA.onCreate`، وجعل فحص الملفات best-effort (تسجيل + تنبيه فقط، بدون `finish/return` قبل super) — فأي نقص مستقبلي لن يقتل العملية أبداً.
+- رفع الإصدار إلى `2.1.1-horizon` (versionCode 2101) حتى يصل الإصلاح كتحديث.
+
 ## ما تم إصلاحه وتحسينه في اللانشر
 
-- هوية Horizon RP كاملة: اسم التطبيق `Horizon RP`، الإصدار `2.1.0-horizon` (versionCode 2100)، شعار وأيقونة وأيقونة تكيفية جديدة متناسقة مع خلفية لوس سانتوس الحالية في اللانشر.
+- هوية Horizon RP كاملة: اسم التطبيق `Horizon RP`، الإصدار `2.1.1-horizon` (versionCode 2101)، شعار وأيقونة وأيقونة تكيفية جديدة متناسقة مع خلفية لوس سانتوس الحالية في اللانشر.
 - كلاس إعدادات مركزي واحد `HorizonConfig` (اسم الخادم، IP:Port الافتراضي، قناة التحديث، روابط المجتمع) — لا روابط مكتوبة يدويًا في الشاشات.
 - الخادم الافتراضي يظهر باسم **Horizon RP** في قائمة المفضلة، ورسائل التحديث محدثة، وإزالة رسالة بيع إضافة السيرفر القديمة.
 - توقيع محلي عبر متغيرات بيئة (`HORIZON_KEYSTORE_PASSWORD`...) مع مفتاح تطوير محلي خارج المستودع (`../keys/new.jks`) — لا مفاتيح حقيقية في GitHub.

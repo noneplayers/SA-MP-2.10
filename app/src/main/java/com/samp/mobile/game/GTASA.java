@@ -84,6 +84,14 @@ public class GTASA extends WarMedia {
 
     public void onCreate(Bundle bundle)
     {
+        // MUST call super first: Android throws SuperNotCalledException and
+        // kills the whole process if onCreate returns without it. The old
+        // code validated assets BEFORE super.onCreate() and returned early
+        // (finish(); return;) when validation failed, which crashed the
+        // launcher on every device missing an asset (e.g. the previously
+        // missing Textures/fonts/JapaneseFont.png).
+        super.onCreate(bundle);
+
         if(!once)
         {
             once = true;
@@ -97,18 +105,19 @@ public class GTASA extends WarMedia {
 
         // The native engine reads this file during super.onCreate().
         // MainActivity is not guaranteed to run first because SAMP is the launcher activity.
+        // Validation is best-effort now: log/toast but NEVER return before
+        // super, and never finish() here -- a missing optional asset must
+        // not kill the process. Required assets are gated in the launcher
+        // (MainActivity / server fragments) before SAMP is started.
         if (!ConfigValidator.validateConfigFiles(this)) {
+            Log.e("GTASA", "Game asset validation incomplete; continuing startup (launcher gates required files before launch)");
             Toast.makeText(this,
-                    "لم تكتمل ملفات اللعبة داخل مجلد التطبيق. أغلق اللانشر وافتحه مرة ثانية.",
+                    "بعض ملفات اللعبة ناقصة وسيتم إكمالها. إذا توقفت اللعبة أعد فتح اللانشر.",
                     Toast.LENGTH_LONG).show();
-            finish();
-            return;
         }
         System.out.println("GTASA onCreate");
         //  gtasaSelf = this;
         //  wantsAccelerometer = true;
-
-        super.onCreate(bundle);
 
         if (new SharedPreferenceCore().getBoolean(this, "MLOADER")) {
             try {
