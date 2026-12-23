@@ -162,7 +162,6 @@ public class MainActivity extends AppCompatActivity {
                 1000,
                 0,
                 1,
-                0,
                 1,
                 "Arabic"
         );
