@@ -90,6 +90,7 @@ public class MainActivity extends AppCompatActivity {
 
         mServersList = new ArrayList<>();
         mFavoriteServersList = new ArrayList<>();
+        addHorizonServer();
 
         ConfigValidator.validateConfigFiles(this);
 
@@ -148,6 +149,25 @@ public class MainActivity extends AppCompatActivity {
 
         getServersInfo();
         getFavoriteServersInfo();
+    }
+
+    private void addHorizonServer() {
+        SAMPServerInfo horizon = new SAMPServerInfo(
+                1,
+                8899,
+                "Horizon RP",
+                "46.224.77.130",
+                8899,
+                0,
+                1000,
+                0,
+                1,
+                0,
+                1,
+                "Arabic"
+        );
+        horizon.setServerMode("Roleplay");
+        mServersList.add(horizon);
     }
 
     public final ArrayList<SAMPServerInfo> getServerList() {
