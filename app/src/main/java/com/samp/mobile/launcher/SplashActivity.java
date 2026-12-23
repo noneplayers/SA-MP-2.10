@@ -55,11 +55,13 @@ public class SplashActivity extends AppCompatActivity {
 
     private final ServiceConnection mConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName componentName, IBinder iBinder) {
+            Log.d("x1y2z", "UpdateService connected");
             mService = new Messenger(iBinder);
             checkUpdate();
         }
 
         public void onServiceDisconnected(ComponentName componentName) {
+            Log.w("x1y2z", "UpdateService disconnected");
             mService = null;
         }
     };
@@ -70,6 +72,41 @@ public class SplashActivity extends AppCompatActivity {
     public Messenger mService;
 
     private boolean mIsBind;
+    private boolean mStatusReceived = false;
+    private final Handler mWatchdogHandler = new Handler();
+    private final Runnable mWatchdog = new Runnable() {
+        @Override
+        public void run() {
+            if (mStatusReceived || isFinishing() || isDestroyed()) {
+                return;
+            }
+            Log.e("x1y2z", "Splash watchdog: no GameStatus within timeout, routing by texdb readiness");
+            routeAfterTimeout();
+        }
+    };
+
+    private void routeAfterTimeout() {
+        mStatusReceived = true;
+        try {
+            boolean texdbReady = ConfigValidator.areTexdbFilesReady(SplashActivity.this);
+            if (texdbReady) {
+                startActivity(new Intent(SplashActivity.this, MainActivity.class));
+            } else {
+                Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
+                intent.putExtra("mode", UpdateActivity.UpdateMode.GameDataUpdate.name());
+                startActivity(intent);
+            }
+        } catch (Exception e) {
+            Log.e("x1y2z", "watchdog routing failed", e);
+            startActivity(new Intent(SplashActivity.this, MainActivity.class));
+        }
+        finish();
+    }
+
+    private void armWatchdog() {
+        mWatchdogHandler.removeCallbacks(mWatchdog);
+        mWatchdogHandler.postDelayed(mWatchdog, 25000L);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,9 +162,12 @@ public class SplashActivity extends AppCompatActivity {
                     Log.e("x1y2z", "GPU name: " + glGetString);
                     Log.e("x1y2z", "GPU type: " + egputype.name());
 
+                    armWatchdog();
                     if (isPermissionsGranted()) {
                         mIsBind = bindService(new Intent(SplashActivity.this, UpdateService.class), mConnection, Context.BIND_AUTO_CREATE);
+                        Log.d("x1y2z", "bindService(UpdateService) result=" + mIsBind);
                     } else {
+                        Log.w("x1y2z", "storage/audio permissions not granted, requesting; watchdog armed");
                         ActivityCompat.requestPermissions(SplashActivity.this,
                                 permissions,
                                 1);
@@ -160,23 +200,35 @@ public class SplashActivity extends AppCompatActivity {
             if (msg.what == 4) {
                 UpdateActivity.UpdateStatus valueOf = UpdateActivity.UpdateStatus.valueOf(msg.getData().getString("status", ""));
                 if (valueOf == UpdateActivity.UpdateStatus.Undefined) {
+                    mStatusReceived = true;
+                    mWatchdogHandler.removeCallbacks(mWatchdog);
                     Message obtain = Message.obtain((Handler) null, 5);
                     obtain.replyTo = mMessenger;
                     try {
-                        mService.send(obtain);
+                        if (mService != null) {
+                            mService.send(obtain);
+                        } else {
+                            Log.e("x1y2z", "Undefined status but service is null; routing by texdb");
+                            routeAfterTimeout();
+                        }
                     } catch (RemoteException e5) {
                         e5.printStackTrace();
+                        routeAfterTimeout();
                     }
                 } else if (valueOf == UpdateActivity.UpdateStatus.CheckUpdate) {
                     Message obtain2 = Message.obtain((Handler) null, 4);
                     obtain2.replyTo = mMessenger;
                     try {
-                        mService.send(obtain2);
+                        if (mService != null) {
+                            mService.send(obtain2);
+                        }
                     } catch (RemoteException e6) {
                         e6.printStackTrace();
                     }
                 }
             } else if (msg.what == 5) {
+                mStatusReceived = true;
+                mWatchdogHandler.removeCallbacks(mWatchdog);
                 UpdateActivity.GameStatus valueOf2 = UpdateActivity.GameStatus.valueOf(msg.getData().getString("status", ""));
                 Log.i("x1y2z", "gameStatus = " + valueOf2);
 
@@ -240,6 +292,21 @@ public class SplashActivity extends AppCompatActivity {
                     startActivity(intent);
                     finish();
                 }
+                else if (valueOf2 == UpdateActivity.GameStatus.Unknown) {
+                    // Network/files.json failure: never drop into MainActivity
+                    // with an incomplete cache (Play would crash natively).
+                    // If texdb is already complete we can play offline;
+                    // otherwise force the download flow which retries.
+                    if (ConfigValidator.areTexdbFilesReady(SplashActivity.this)) {
+                        startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                    } else {
+                        Log.w("x1y2z", "GameStatus Unknown and texdb incomplete; forcing UpdateActivity");
+                        Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
+                        intent.putExtra("mode", UpdateActivity.UpdateMode.GameDataUpdate.name());
+                        startActivity(intent);
+                    }
+                    finish();
+                }
                 else {
                     startActivity(new Intent(SplashActivity.this, MainActivity.class));
                     finish();
@@ -255,7 +322,11 @@ public class SplashActivity extends AppCompatActivity {
         obtain.getData().putInt("gputype", mGpuType);
         obtain.replyTo = mMessenger;
         try {
-            mService.send(obtain);
+            if (mService != null) {
+                mService.send(obtain);
+            } else {
+                Log.e("x1y2z", "checkUpdate: service not connected yet");
+            }
         } catch (RemoteException e5) {
             e5.printStackTrace();
         }
@@ -283,6 +354,11 @@ public class SplashActivity extends AppCompatActivity {
         }
         if (!isPermissionsGranted()) {
             Toast.makeText(this, getString(R.string.no_permissions), Toast.LENGTH_LONG).show();
+            // getExternalFilesDir() needs no legacy storage permission on
+            // modern Android; binding anyway prevents a permanent splash
+            // hang when the user denies READ/WRITE_EXTERNAL_STORAGE.
+            Log.w("x1y2z", "permissions denied; binding UpdateService anyway (app-specific storage)");
+            mIsBind = bindService(new Intent(this, UpdateService.class), mConnection, Context.BIND_AUTO_CREATE);
         } else {
             mIsBind = bindService(new Intent(this, UpdateService.class), mConnection, Context.BIND_AUTO_CREATE);
         }
@@ -291,6 +367,7 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     public void onDestroy() {
+        mWatchdogHandler.removeCallbacks(mWatchdog);
         super.onDestroy();
         if(mIsBind) {
             unbindService(mConnection);

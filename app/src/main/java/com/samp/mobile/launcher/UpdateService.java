@@ -91,10 +91,13 @@ public class UpdateService extends Service {
             Message obtain = null;
             Messenger messenger = null;
             if (msg.what == 0) {
+                Log.d("x1y2z", "UpdateService received checkUpdate (what=0)");
                 mGpuType = msg.getData().getInt("gputype");
                 if(mGpuType == 0)
                 {
                     Log.e("x1y2z", "GPU not found");
+                    mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    notifyGameStatus();
                     return;
                 }
                 startUpdating();
@@ -108,31 +111,52 @@ public class UpdateService extends Service {
                 UpdateService updateService = UpdateService.this;
                 obtain.replyTo = updateService.mMessenger;
                 messenger = updateService.mActivityMessenger;
-                try {
-                    messenger.send(obtain);
-                } catch (RemoteException e5) {
-                    e5.printStackTrace();
+                if (messenger != null) {
+                    try {
+                        messenger.send(obtain);
+                    } catch (RemoteException e5) {
+                        e5.printStackTrace();
+                    }
                 }
             } else if (msg.what == 5) {
                 obtain = Message.obtain(mInHandler, 5);
                 obtain.getData().putString("status", mGameStatus.name());
                 obtain.replyTo = mMessenger;
-                try {
-                    mActivityMessenger.send(obtain);
-                } catch (RemoteException e5) {
-                    e5.printStackTrace();
+                if (mActivityMessenger != null) {
+                    try {
+                        mActivityMessenger.send(obtain);
+                    } catch (RemoteException e5) {
+                        e5.printStackTrace();
+                    }
                 }
 
             } else if (msg.what == 7) {
+                Log.d("x1y2z", "UpdateService received checkUpdate (what=7, from UpdateActivity)");
                 mGpuType = msg.getData().getInt("gputype");
                 if(mGpuType == 0)
                 {
                     Log.e("x1y2z", "GPU not found");
+                    mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    notifyGameStatus();
                     return;
                 }
                 startUpdating();
             }
 
+        }
+    }
+
+    private void notifyGameStatus() {
+        if (mActivityMessenger == null) {
+            return;
+        }
+        Message obtain = Message.obtain(mInHandler, 5);
+        obtain.getData().putString("status", mGameStatus.name());
+        obtain.replyTo = mMessenger;
+        try {
+            mActivityMessenger.send(obtain);
+        } catch (RemoteException e5) {
+            e5.printStackTrace();
         }
     }
 
@@ -153,9 +177,23 @@ public class UpdateService extends Service {
 
                     String string = jSONObject.getString("url_cache_files");
 
-                    getFilesInfo(string);
+                    // Horizon RP (logcat 2026-12-23 16:04): getFilesInfo used
+                    // to busy-wait forever on the static Util.responseFilesInt
+                    // (stale value from a previous run -> empty JSON -> the
+                    // catch below only printed a stack trace and Splash stayed
+                    // on CheckUpdate forever). It now always returns a result
+                    // and this catch always notifies the activity.
+                    boolean filesOk = true;
+                    try {
+                        filesOk = getFilesInfo(string);
+                    } catch (Exception e) {
+                        Log.e("x1y2z", "getFilesInfo failed", e);
+                        filesOk = false;
+                    }
 
-                    if (!isGameUpdateExists()) {
+                    if (!filesOk) {
+                        mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    } else if (!isGameUpdateExists()) {
                         if (mUpdateFiles.isEmpty()) {
                             mGameStatus = UpdateActivity.GameStatus.Updated;
                         }
@@ -170,7 +208,12 @@ public class UpdateService extends Service {
                     setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
 
                 } catch (JSONException e) {
-                    e.printStackTrace();
+                    Log.e("x1y2z", "client_config parse failed; notifying activity", e);
+                    mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    try {
+                        setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
+                    } catch (Exception ignored) {
+                    }
                 }
             }
         }, new Response.ErrorListener() {
@@ -194,7 +237,13 @@ public class UpdateService extends Service {
         }));
     }
 
-    public void getFilesInfo(String response) throws JSONException {
+    /** Returns true when files.json was fetched and parsed. Never hangs. */
+    public boolean getFilesInfo(String response) throws JSONException {
+        // Reset the static handshake: a leftover value from a previous
+        // process/service run made this return instantly with empty/stale
+        // JSON (the 16:04 stuck-splash bug).
+        Util.responseFiles = "";
+        Util.responseFilesInt = 0;
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -204,6 +253,8 @@ public class UpdateService extends Service {
                 try {
                     URL url = new URL(response);
                     connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(30000);
                     connection.connect();
 
 
@@ -233,9 +284,16 @@ public class UpdateService extends Service {
             }
         }).start();
         int i5;
+        long deadline = System.currentTimeMillis() + 35000L;
         while (true) {
             i5 = Util.responseFilesInt;
             if (i5 != 0) {
+                break;
+            }
+            if (System.currentTimeMillis() > deadline) {
+                Log.e("x1y2z", "getFilesInfo timed out waiting for files.json");
+                Util.responseFilesInt = 2;
+                i5 = 2;
                 break;
             }
             try {
@@ -245,7 +303,7 @@ public class UpdateService extends Service {
             }
         }
 
-        if(i5 == 2) return;
+        if(i5 == 2) return false;
 
         Log.d("x1y2z", "Info: " + Util.responseFiles);
         JSONObject jsonObject = new JSONObject(Util.responseFiles);
@@ -284,7 +342,19 @@ public class UpdateService extends Service {
                                         || path.contains("/playerhi/")
                                         || path.contains("/menu/");
                                 if (!forcedPvrDb) {
-                                    if (path.contains(".dxt.") && mGpuType != 1)
+                                    // ETC fallback (Mali/TECNO CK8n, logcat 16:04):
+                                    // the live channel publishes ZERO .etc.
+                                    // payloads (only .dxt. and .pvr.), so an ETC
+                                    // device could never complete DF_Default
+                                    // texdb. The native InstallUrezHooks patch
+                                    // already rewrites the engine's .pvr names
+                                    // to .dxt, so for ETC we download the .dxt.
+                                    // set: the full file set lands on disk, the
+                                    // texdb gate passes, and any texture the
+                                    // Mali GLES driver rejects fails soft
+                                    // (missing texture) instead of the launcher
+                                    // hanging forever with no cache at all.
+                                    if (path.contains(".dxt.") && mGpuType != 1 && mGpuType != 2)
                                         continue;
                                     else if (path.contains(".etc.") && mGpuType != 2)
                                         continue;
@@ -306,6 +376,7 @@ public class UpdateService extends Service {
                 }
             }
         }
+        return true;
     }
 
     public void updateGame() {
