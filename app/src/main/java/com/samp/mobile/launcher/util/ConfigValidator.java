@@ -26,6 +26,27 @@ public final class ConfigValidator {
             "data/handling.cfg"
     };
 
+    // Texture-database descriptors downloaded by UpdateService from the
+    // files.json channel (NOT bundled in the APK, ~1 GB total). The native
+    // engine loads each texdb/<name>/<name>.txt during
+    // CGame::InitialiseRenderWare() and then CFont::Initialise() resolves
+    // font textures through the loaded databases. Starting the game
+    // without them crashed with SIGSEGV in TextureDatabaseRuntime::
+    // GetTexture (fault 0x110) on TECNO CK8n -- see logcat 2026-12-23.
+    // These .txt files are format-independent (no .dxt/.pvr/.etc infix),
+    // so this gate is safe for every GPU type. "samp" is included because
+    // the non-VER_SAMP branch of InitialiseRenderWare (the one actually
+    // compiled, VER_SAMP is never defined) loads it too.
+    private static final String[] REQUIRED_TEXDB_FILES = new String[] {
+            "texdb/mobile/mobile.txt",
+            "texdb/txd/txd.txt",
+            "texdb/gta3/gta3.txt",
+            "texdb/gta_int/gta_int.txt",
+            "texdb/player/player.txt",
+            "texdb/menu/menu.txt",
+            "texdb/samp/samp.txt"
+    };
+
     private ConfigValidator() { }
 
     public static boolean validateConfigFiles(Context context) {
@@ -55,10 +76,13 @@ public final class ConfigValidator {
                     + " size=" + settings.length() + " readable=" + settings.canRead());
         }
         boolean assetsReady = materializeGameAssets(context, root);
-        boolean valid = settings.isFile() && settings.canRead() && settings.length() > 0L && assetsReady;
+        boolean texdbReady = areTexdbFilesReady(root);
+        boolean valid = settings.isFile() && settings.canRead() && settings.length() > 0L
+                && assetsReady && texdbReady;
         Log.i(TAG, "settings.ini path=" + settings.getAbsolutePath()
                 + " size=" + settings.length() + " readable=" + settings.canRead()
-                + " gameAssetsReady=" + assetsReady + " valid=" + valid);
+                + " gameAssetsReady=" + assetsReady + " texdbReady=" + texdbReady
+                + " valid=" + valid);
         return valid;
     }
 
@@ -100,6 +124,26 @@ public final class ConfigValidator {
         for (String path : REQUIRED_FILES) {
             File file = new File(root, path);
             if (!file.isFile() || file.length() == 0L || !file.canRead()) return false;
+        }
+        // The native font init crashes hard (SIGSEGV) when texdb is
+        // missing, so "ready to play" must include the texture databases.
+        return areTexdbFilesReady(root);
+    }
+
+    /** True only when every texture database the engine loads exists. */
+    public static boolean areTexdbFilesReady(Context context) {
+        File root = context.getExternalFilesDir(null);
+        return root != null && areTexdbFilesReady(root);
+    }
+
+    private static boolean areTexdbFilesReady(File root) {
+        for (String path : REQUIRED_TEXDB_FILES) {
+            File file = new File(root, path);
+            if (!file.isFile() || file.length() == 0L || !file.canRead()) {
+                Log.w(TAG, "Texture database missing (download via launcher first): "
+                        + file.getAbsolutePath());
+                return false;
+            }
         }
         return true;
     }

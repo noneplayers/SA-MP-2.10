@@ -1,7 +1,7 @@
 package com.samp.mobile.launcher.config;
 
 /**
- * Horizon RP — Los Santos Next Generation launcher configuration.
+ * HORIZON RP — LOS SANTOS NEXT GENERATION WORLD launcher configuration.
  *
  * Single source of truth for everything player-facing in the launcher:
  * server name, built-in server address, update channel and community
@@ -15,7 +15,7 @@ public final class HorizonConfig {
     }
 
     /** Display name shown in the launcher and server list. */
-    public static final String SERVER_NAME = "Horizon RP — Los Santos Next Generation";
+    public static final String SERVER_NAME = "HORIZON RP — LOS SANTOS NEXT GENERATION WORLD";
 
     /** Short name used in dialogs and notifications. */
     public static final String SERVER_SHORT_NAME = "Horizon RP";

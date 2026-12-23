@@ -1,4 +1,4 @@
-# Horizon RP — Los Santos Next Generation: World Layout
+# HORIZON RP — LOS SANTOS NEXT GENERATION WORLD: World Layout
 
 > **Visual reference:** GTA V Los Santos (modern American architecture,
 > skyscrapers, highways, beaches, port, airport, mountains).

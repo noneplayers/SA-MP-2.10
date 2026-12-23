@@ -91,6 +91,14 @@ public abstract class NvEventQueueActivity extends AppCompatActivity implements 
 
 	protected boolean supportPauseResume = true;
 
+    // Horizon RP gate: when false, onCreate still runs (so Android never
+    // throws SuperNotCalledException) but the native engine is NOT started
+    // (no init(), no surface/resume events). GTASA sets this to false when
+    // the downloaded texture databases are missing, because the native
+    // CFont::Initialise() crashes with SIGSEGV in that state.
+    protected boolean horizonEngineBlocked = false;
+    protected String horizonBlockReason = "";
+
     //accelerometer related
   //  protected boolean wantsAccelerometer = false;
  //   protected SensorManager mSensorManager = null;
@@ -419,10 +427,14 @@ public abstract class NvEventQueueActivity extends AppCompatActivity implements 
         System.out.println("**** onCreate");
         super.onCreate(savedInstanceState);
 
-		if(supportPauseResume)
+		if(supportPauseResume && !horizonEngineBlocked)
 		{
 		    System.out.println("Calling init(false)");
             init(false);
+        }
+        else if (horizonEngineBlocked)
+        {
+            System.out.println("Horizon RP: native engine start BLOCKED: " + horizonBlockReason);
         }
         handler = new Handler();
 
@@ -437,7 +449,10 @@ public abstract class NvEventQueueActivity extends AppCompatActivity implements 
 
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
 
-        systemInit();
+        if (!horizonEngineBlocked)
+        {
+            systemInit();
+        }
 
         hideSystemUI();
 

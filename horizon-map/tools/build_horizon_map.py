@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Horizon RP — Los Santos Next Generation world builder (server-side map pack).
+HORIZON RP — LOS SANTOS NEXT GENERATION WORLD world builder (server-side map pack).
 
 Generates, from the district definitions below:
   * gamemode/horizon_map.inc    - all CreateDynamicObject() calls, grouped by district
@@ -814,7 +814,7 @@ def write_zones_inc():
 
 def write_manifest():
     data = {
-        "pack": "Horizon RP — Los Santos Next Generation",
+        "pack": "HORIZON RP — LOS SANTOS NEXT GENERATION WORLD",
         "version": 1,
         "engine_target": "GTA San Andreas / SA-MP (Android client in repo root) + open.mp",
         "streamer_required": True,

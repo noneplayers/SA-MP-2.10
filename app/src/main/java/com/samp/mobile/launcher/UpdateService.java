@@ -260,12 +260,35 @@ public class UpdateService extends Service {
                             String str = getExternalFilesDir(null) + "/";
                             File file = new File(str + fileData.getPath());
                             if (!file.exists() || file.length() != fileData.getSize()) {
-                                if(!fileData.getPath().contains("player") && !fileData.getPath().contains("playerhi") && !fileData.getPath().contains("menu") && !fileData.getPath().contains("samp")) {
-                                    if ((fileData.getPath().contains(".dxt.") && mGpuType != 1))
+                                // Horizon RP texdb download fix (logcat 2026-12-23):
+                                // the native engine crashed in CFont::Initialise
+                                // because texdb/ was never downloaded. Root cause:
+                                // SAMP was a LAUNCHER activity, so this service
+                                // often never ran before play. That entry point is
+                                // fixed in AndroidManifest; here we make sure the
+                                // download itself is complete and GPU-correct:
+                                //  - player/playerhi/menu are loaded by the engine
+                                //    with forced DF_PVR format, so their .pvr.
+                                //    payloads are MANDATORY on every GPU (the old
+                                //    exemption for these names was correct for
+                                //    that reason and is preserved).
+                                //  - mobile/txd/gta3/gta_int/samp use DF_Default:
+                                //    download only the variant matching the
+                                //    detected GPU (DXT=1 Adreno, ETC=2, PVR=3).
+                                //    Format-independent files (.txt/.img/.toc/.tmb
+                                //    without an infix) always pass, so every
+                                //    descriptor the ConfigValidator gate checks
+                                //    is guaranteed to be fetched.
+                                String path = fileData.getPath();
+                                boolean forcedPvrDb = path.contains("/player/")
+                                        || path.contains("/playerhi/")
+                                        || path.contains("/menu/");
+                                if (!forcedPvrDb) {
+                                    if (path.contains(".dxt.") && mGpuType != 1)
                                         continue;
-                                    else if ((fileData.getPath().contains(".etc.") && mGpuType != 2))
+                                    else if (path.contains(".etc.") && mGpuType != 2)
                                         continue;
-                                    else if ((fileData.getPath().contains(".pvr.") && mGpuType != 3))
+                                    else if (path.contains(".pvr.") && mGpuType != 3)
                                         continue;
                                 }
 

@@ -1,8 +1,26 @@
 #include "../main.h"
 #include "font.h"
 #include "../vendor/armhook/patch.h"
+#include <cstdio>
 
 void CFont::Initialise() {
+	// Horizon RP guard: CFont::Initialise() -> AddEFIGSFont ->
+	// AddStandardTexture -> CSprite2d::SetTexture ->
+	// CTxdStore::TxdStoreFindCB -> TextureDatabaseRuntime::GetTexture
+	// crashes (SIGSEGV 0x110) when no texdb was loaded because the
+	// downloaded cache is missing. The Java launcher blocks engine
+	// start in that state; this check is the native second line of
+	// defense so a missing cache can never hard-crash the process here.
+	if (g_pszStorage) {
+		char path[1024];
+		std::snprintf(path, sizeof(path), "%stexdb/mobile/mobile.txt", g_pszStorage);
+		FILE *f = std::fopen(path, "rb");
+		if (!f) {
+			FLog("Horizon RP: texdb/mobile/mobile.txt missing, skipping CFont::Initialise (download game data in launcher)");
+			return;
+		}
+		std::fclose(f);
+	}
 	CHook::CallFunction<void>(g_libGTASA + (VER_x32 ? 0x0046FD8C + 1 : 0x55BFEC));
 }
 

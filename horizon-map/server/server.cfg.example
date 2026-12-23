@@ -1,7 +1,7 @@
-# Horizon RP — Los Santos Next Generation (server.cfg example)
+# HORIZON RP — LOS SANTOS NEXT GENERATION WORLD (server.cfg example)
 # Copy to your SA-MP / open.mp server root as server.cfg and adjust.
 
-hostname Horizon RP — Los Santos Next Generation
+hostname HORIZON RP — LOS SANTOS NEXT GENERATION WORLD
 language English
 
 # --- Map gamemode -----------------------------------------------------------

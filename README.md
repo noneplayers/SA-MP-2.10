@@ -1,6 +1,6 @@
 # Horizon RP — SA-MP 2.10 Android · Los Santos Next Generation
 
-عميل Android لـ **SA-MP 2.10 / GTA San Andreas** مخصص للانشر لعبة **Horizon RP — Los Santos Next Generation**.
+عميل Android لـ **SA-MP 2.10 / GTA San Andreas** مخصص للانشر لعبة **HORIZON RP — LOS SANTOS NEXT GENERATION WORLD**.
 
 اللانشر مهيأ بالكامل بهوية Horizon RP: الاسم، الشعار (أبراج زجاجية على شكل H عند الغروب)، الأيقونة (أفق لوس سانتوس وقت الغروب — مطابقة لخلفية اللانشر)، والخادم الافتراضي `142.132.203.47:21299`، وقناة تحديث ملفات اللعبة `samp-mobile.shop`.
 

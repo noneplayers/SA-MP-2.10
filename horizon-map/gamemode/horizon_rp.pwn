@@ -1,4 +1,4 @@
-// Horizon RP — Los Santos Next Generation
+// HORIZON RP — LOS SANTOS NEXT GENERATION WORLD
 // Minimal gamemode template that loads the Horizon map pack.
 //
 // Requirements:
@@ -23,7 +23,7 @@
 public OnFilterScriptInit()
 {
     print("----------------------------------");
-    print(" Horizon RP — Los Santos Next Generation");
+    print(" HORIZON RP — LOS SANTOS NEXT GENERATION WORLD");
     print(" Loading Horizon world map...");
     print("----------------------------------");
 
@@ -53,7 +53,7 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerSpawn(playerid)
 {
-    SendClientMessage(playerid, 0xFFD9A0AA, "Welcome to Horizon RP — Los Santos Next Generation");
+    SendClientMessage(playerid, 0xFFD9A0AA, "Welcome to HORIZON RP — LOS SANTOS NEXT GENERATION WORLD");
     return 1;
 }
 

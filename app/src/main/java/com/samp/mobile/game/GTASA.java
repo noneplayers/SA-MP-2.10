@@ -103,6 +103,27 @@ public class GTASA extends WarMedia {
         } catch (Exception e) {
             Log.e("GTASA", "ConfigValidator threw; continuing to super.onCreate", e);
         }
+        // Horizon RP texdb gate (logcat 2026-12-23, SIGSEGV 0x110):
+        // validateConfigFiles now requires the downloaded texdb/*.txt
+        // descriptors. If they are missing we must NOT boot the native
+        // engine: CFont::Initialise() dereferences a texture database
+        // that was never loaded and the process dies in the NVEvent
+        // thread before any Java code can recover. Instead, super still
+        // runs (no SuperNotCalledException) with the engine blocked, and
+        // we bounce straight back to the launcher, which downloads the
+        // game cache (including texdb) before allowing play again.
+        boolean texdbOk = false;
+        try {
+            texdbOk = ConfigValidator.areTexdbFilesReady(this);
+        } catch (Exception e) {
+            Log.e("GTASA", "texdb check threw; blocking native engine", e);
+        }
+        if (!texdbOk) {
+            horizonEngineBlocked = true;
+            horizonBlockReason = "texdb missing";
+            Log.e("GTASA", "Texture databases missing; native engine blocked, "
+                    + "redirecting to launcher to download game data");
+        }
         super.onCreate(bundle);
 
         if(!once)
@@ -117,10 +138,22 @@ public class GTASA extends WarMedia {
         //}
 
         if (!assetsOk) {
-            Log.e("GTASA", "Game asset validation incomplete before native init; settings.ini was still ensured by ConfigValidator");
+            Log.e("GTASA", "Game asset validation incomplete; settings.ini was still ensured by ConfigValidator");
             Toast.makeText(this,
-                    "بعض ملفات اللعبة ناقصة وسيتم إكمالها. إذا توقفت اللعبة أعد فتح اللانشر.",
+                    texdbOk
+                            ? "بعض ملفات اللعبة ناقصة وسيتم إكمالها. إذا توقفت اللعبة أعد فتح اللانشر."
+                            : "ملفات رسومات اللعبة (texdb) غير مكتملة بعد. سيتم تنزيلها الآن من اللانشر ثم يمكنك اللعب.",
                     Toast.LENGTH_LONG).show();
+        }
+        if (!texdbOk) {
+            try {
+                Intent intent = new Intent(this, com.samp.mobile.launcher.MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (Exception e) {
+                Log.e("GTASA", "Failed to redirect to launcher", e);
+            }
+            finish();
         }
         System.out.println("GTASA onCreate");
         //  gtasaSelf = this;

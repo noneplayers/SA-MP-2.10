@@ -187,7 +187,7 @@ def fig_overview(man, objects):
                 markeredgecolor="#0b1020", markeredgewidth=0.8, zorder=9)
     ax.set_xlabel("World X (San Andreas units)")
     ax.set_ylabel("World Y (north = up)")
-    style_ax(ax, "Horizon RP — Los Santos Next Generation · World Overview",
+    style_ax(ax, "HORIZON RP — LOS SANTOS NEXT GENERATION WORLD · World Overview",
              f"Every dot = one CreateDynamicObject from horizon_map.inc · {len(objects)} objects · "
              f"18 districts · numbers match the index · ★ = spawn points")
     fig.tight_layout()

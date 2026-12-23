@@ -33,6 +33,7 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics;
 import com.joom.paranoid.Obfuscate;
 import com.samp.mobile.R;
 import com.samp.mobile.launcher.config.Config;
+import com.samp.mobile.launcher.util.ConfigValidator;
 import com.samp.mobile.launcher.util.SharedPreferenceCore;
 import com.samp.mobile.launcher.util.SignatureChecker;
 import com.samp.mobile.launcher.util.Util;
@@ -180,7 +181,18 @@ public class SplashActivity extends AppCompatActivity {
                 Log.i("x1y2z", "gameStatus = " + valueOf2);
 
                 if (valueOf2 == UpdateActivity.GameStatus.UpdateRequired) {
-                    if(!new SharedPreferenceCore().getBoolean(SplashActivity.this, "MODIFIED_DATA")) {
+                    // Horizon RP texdb gate: files.json may report "no updates"
+                    // for a cache that was never fully downloaded (e.g. first
+                    // launch through the old SAMP LAUNCHER entry, or a partial
+                    // download). The descriptors are the ground truth: if any
+                    // texdb/*.txt is missing we MUST go through UpdateActivity
+                    // instead of dropping the user into MainActivity, where
+                    // tapping Play crashed the native engine (SIGSEGV 0x110).
+                    boolean texdbMissing = !ConfigValidator.areTexdbFilesReady(SplashActivity.this);
+                    if(texdbMissing) {
+                        Log.w("x1y2z", "texdb incomplete on device; forcing game-data download before MainActivity");
+                    }
+                    if(texdbMissing || !new SharedPreferenceCore().getBoolean(SplashActivity.this, "MODIFIED_DATA")) {
                         if(!isFinishing()) {
                             builder.setMessage("Horizon RP game data update found!\nDo you want to update?")
                                     .setCancelable(false)
@@ -197,7 +209,17 @@ public class SplashActivity extends AppCompatActivity {
                                     .setNegativeButton("No", new DialogInterface.OnClickListener() {
                                         @Override
                                         public void onClick(DialogInterface dialogInterface, int i) {
-                                            startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                                            // Never enter the launcher with an
+                                            // incomplete texdb cache: Play would
+                                            // crash natively. Force the download
+                                            // flow (same as Update) instead.
+                                            if (!ConfigValidator.areTexdbFilesReady(SplashActivity.this)) {
+                                                Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
+                                                intent.putExtra("mode", UpdateActivity.UpdateMode.GameDataUpdate.name());
+                                                startActivity(intent);
+                                            } else {
+                                                startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                                            }
                                             finish();
                                             dialogInterface.dismiss();
                                         }

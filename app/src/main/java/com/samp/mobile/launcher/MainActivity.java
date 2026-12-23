@@ -147,7 +147,7 @@ public class MainActivity extends AppCompatActivity {
         }
         ((ImageView)tabLayout.getTabAt(0).getCustomView().findViewById(R.id.imageView2)).setBackgroundResource(tabSelectedImages[0]);
 
-        // Horizon RP — Los Santos Next Generation is the built-in server for this client.
+        // HORIZON RP — LOS SANTOS NEXT GENERATION WORLD is the built-in server for this client.
         FavoritesInfo.AddServer(this, 0, 0, HorizonConfig.SERVER_IP, HorizonConfig.SERVER_PORT);
         getServersInfo();
         getFavoriteServersInfo();
