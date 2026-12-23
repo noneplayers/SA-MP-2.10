@@ -18,9 +18,15 @@ CSettings::CSettings()
 
 	if(reader.ParseError() < 0)
 	{
-		FLog("Error: can't load %s", buff);
-		std::terminate();
-		return;
+		// NEVER terminate here: this runs inside Activity.onCreate via
+		// JNI init, so std::terminate() = SIGABRT instant-exit on fresh
+		// installs (e.g. 2026-12-23 logcat: can't load .../SAMP/settings.ini
+		// -> terminating -> Fatal signal 6). The Java launcher now ensures
+		// the file exists before super.onCreate(), but if it is still
+		// missing/corrupt we must fall through with built-in defaults
+		// (every Get* below already has a sane default) instead of killing
+		// the process. Defaults are set by the Get* calls themselves.
+		FLog("Warning: can't load %s (ParseError=%d); using built-in defaults", buff, reader.ParseError());
 	}
 
 	// client

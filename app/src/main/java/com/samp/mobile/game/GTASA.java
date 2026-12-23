@@ -84,12 +84,25 @@ public class GTASA extends WarMedia {
 
     public void onCreate(Bundle bundle)
     {
-        // MUST call super first: Android throws SuperNotCalledException and
-        // kills the whole process if onCreate returns without it. The old
-        // code validated assets BEFORE super.onCreate() and returned early
-        // (finish(); return;) when validation failed, which crashed the
-        // launcher on every device missing an asset (e.g. the previously
-        // missing Textures/fonts/JapaneseFont.png).
+        // ORDER MATTERS (two opposite traps):
+        // 1) Android throws SuperNotCalledException if onCreate returns
+        //    without calling super -- so we must NEVER return early.
+        // 2) WarMedia/WarGamepad.onCreate() boots the native engine, whose
+        //    CSettings ctor reads SAMP/settings.ini and calls
+        //    std::terminate() (SIGABRT) if the file is missing. So the
+        //    settings file (and game assets) must be materialized BEFORE
+        //    super.onCreate(), while still always calling super.
+        // Previous fix moved validation after super (fixing trap 1) but
+        // reintroduced the native SIGABRT (trap 2) on fresh installs where
+        // MainActivity never ran (SAMP is itself a LAUNCHER activity).
+        // Solution: validate+copy first (best-effort, no early return),
+        // then unconditionally call super.
+        boolean assetsOk = false;
+        try {
+            assetsOk = ConfigValidator.validateConfigFiles(this);
+        } catch (Exception e) {
+            Log.e("GTASA", "ConfigValidator threw; continuing to super.onCreate", e);
+        }
         super.onCreate(bundle);
 
         if(!once)
@@ -103,14 +116,8 @@ public class GTASA extends WarMedia {
         //return;
         //}
 
-        // The native engine reads this file during super.onCreate().
-        // MainActivity is not guaranteed to run first because SAMP is the launcher activity.
-        // Validation is best-effort now: log/toast but NEVER return before
-        // super, and never finish() here -- a missing optional asset must
-        // not kill the process. Required assets are gated in the launcher
-        // (MainActivity / server fragments) before SAMP is started.
-        if (!ConfigValidator.validateConfigFiles(this)) {
-            Log.e("GTASA", "Game asset validation incomplete; continuing startup (launcher gates required files before launch)");
+        if (!assetsOk) {
+            Log.e("GTASA", "Game asset validation incomplete before native init; settings.ini was still ensured by ConfigValidator");
             Toast.makeText(this,
                     "بعض ملفات اللعبة ناقصة وسيتم إكمالها. إذا توقفت اللعبة أعد فتح اللانشر.",
                     Toast.LENGTH_LONG).show();

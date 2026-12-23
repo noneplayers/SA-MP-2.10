@@ -35,6 +35,12 @@ public final class ConfigValidator {
             return false;
         }
         File settings = new File(root, "SAMP/settings.ini");
+        // settings.ini is MANDATORY before native init: CSettings reads
+        // "<storage>SAMP/settings.ini" during super.onCreate(). If it is
+        // missing/empty/unreadable (fresh install, cleared data, direct
+        // SAMP LAUNCHER start without MainActivity), copy the bundled
+        // default now. An existing valid file (user nick/host/port) is
+        // NEVER overwritten.
         if (!settings.isFile() || settings.length() == 0L || !settings.canRead()) {
             File parent = settings.getParentFile();
             if (parent == null || (!parent.exists() && !parent.mkdirs())) {
@@ -45,6 +51,8 @@ public final class ConfigValidator {
                 Log.e(TAG, "Unable to copy settings.ini to " + settings.getAbsolutePath());
                 return false;
             }
+            Log.i(TAG, "Ensured settings.ini at " + settings.getAbsolutePath()
+                    + " size=" + settings.length() + " readable=" + settings.canRead());
         }
         boolean assetsReady = materializeGameAssets(context, root);
         boolean valid = settings.isFile() && settings.canRead() && settings.length() > 0L && assetsReady;
