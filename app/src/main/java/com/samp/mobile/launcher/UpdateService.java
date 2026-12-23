@@ -380,12 +380,13 @@ public class UpdateService extends Service {
     }
 
     public void updateGame() {
-        if (isGameUpdateExists()) {
-            Log.d("UpdateService", "updateGame exists");
-            //setUpdateStatus(UpdateActivity.UpdateStatus.DownloadGame);
-            downloadGame();
-            return;
-        }
+        // Horizon RP: APK self-update from the upstream channel is disabled.
+        // The upstream url_launcher APK is signed by x1y2z and carries a
+        // LOWER versionCode (159) than our Horizon builds (21xx), so Android
+        // always rejects it ("package appears to be invalid"). Horizon
+        // updates ship only via GitHub releases / manual install. We only
+        // ever download game DATA (files.json) from the channel.
+        Log.d("UpdateService", "updateGame: APK self-update disabled for Horizon RP; sending done");
         Log.d("UpdateService", "updateGame done");
         //setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
         File file = new File(getExternalFilesDir(null) + "/download/update.apk");
@@ -634,10 +635,15 @@ public class UpdateService extends Service {
         }
         if (packageInfo == null) {
             Log.e("UpdateService", "Unable to read the installed Horizon RP package version");
-            return true;
+            return false;
         }
         Log.d("x1y2z", "isGameUpdateExists -> currentVersion " + packageInfo.versionCode + " | mUpdateVersion " + this.mUpdateVersion);
-        return packageInfo.versionCode == this.mUpdateVersion ? false:true;
+        // Horizon RP: the upstream channel versionCode (159) lives in a
+        // different numbering space than our builds (21xx) and is signed by
+        // a different key, so it must never trigger an APK update. Only a
+        // strictly NEWER channel build would count — and even then the
+        // signature would not match, so we simply never self-update the APK.
+        return false;
     }
 
     private void sendLoadingScreen(boolean unpacking, String filename, long current, long total) {

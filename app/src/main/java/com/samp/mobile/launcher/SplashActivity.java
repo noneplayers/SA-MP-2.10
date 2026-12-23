@@ -287,9 +287,22 @@ public class SplashActivity extends AppCompatActivity {
                     }
                 }
                 else if (valueOf2 == UpdateActivity.GameStatus.GameUpdateRequired) {
-                    Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
-                    intent.putExtra("mode", UpdateActivity.UpdateMode.GameUpdate.name());
-                    startActivity(intent);
+                    // Horizon RP: never self-update the APK from the upstream
+                    // samp-mobile.shop channel. That APK (android-159.apk,
+                    // versionCode 159, signed by x1y2z) can never install over
+                    // our Horizon-signed build (versionCode 21xx) — Android
+                    // rejects it with "package appears to be invalid"
+                    // (signature mismatch), which is exactly the dialog the
+                    // user saw on 2026-12-23 16:20. Treat it as data-only:
+                    // if texdb is ready go play, otherwise download data.
+                    Log.w("x1y2z", "GameUpdateRequired from upstream channel ignored (foreign signature); routing by texdb");
+                    if (ConfigValidator.areTexdbFilesReady(SplashActivity.this)) {
+                        startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                    } else {
+                        Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
+                        intent.putExtra("mode", UpdateActivity.UpdateMode.GameDataUpdate.name());
+                        startActivity(intent);
+                    }
                     finish();
                 }
                 else if (valueOf2 == UpdateActivity.GameStatus.Unknown) {
