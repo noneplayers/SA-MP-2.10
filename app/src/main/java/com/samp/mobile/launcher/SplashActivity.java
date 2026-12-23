@@ -289,7 +289,7 @@ public class SplashActivity extends AppCompatActivity {
             new SharedPreferenceCore().setBoolean(getApplicationContext(), "CLEO", false);
             new SharedPreferenceCore().setBoolean(getApplicationContext(), "MLOADER", false);
             new SharedPreferenceCore().setInt(getApplicationContext(), "VERSION", 0);
-            prefs.edit().putBoolean("firstrun", false).commit();
+            prefs.edit().putBoolean("firstrun", false).apply();
         }
     }
 }

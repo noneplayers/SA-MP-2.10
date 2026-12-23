@@ -17,6 +17,37 @@
 
 > ملاحظة هندسية مهمة: خريطة GTA V الأصلية لا يمكن نسخها إلى عميل San Andreas. الطريق الصحيح هو ما تم بناؤه هنا — عالم Horizon مبني بأوبجكتات متوافقة تعمل اليوم على أي خادم SA-MP/open.mp مع عميل هذا المستودع، ثم حزمة DFF/TXD مخصصة (تضاريس جزيرة حقيقية وأبراج أصلية) كمرحلة ثانية موثقة في `BUILD_DFF_TXD.md`.
 
+## صور الخريطة (مطابقة 1:1 للبيانات الحقيقية)
+
+الصور في [`horizon-map/images/`](horizon-map/images/) **مرسومة من نفس بيانات الخريطة** (`CreateDynamicObject` في `horizon_map.inc`) — مو صور مولّدة بالذكاء الاصطناعي. كل نقطة = أوبجكت حقيقي بإحداثياته الحقيقية، وكل حي مرقّم بنفس ترتيب الفهرس:
+
+- `01-world-overview.png` — العالم كامل (976 أوبجكت، 18 حي، دوائر المناطق، نقاط الظهور ★)
+- `02-districts-index.png` — فهرس الأحياء: المراكز، الأنصاف، Ground Z، عدد الأوبجكتات
+- `district-*.png` — خريطة تكبير لكل حي رئيسي (Downtown, Vinewood, Vespucci, LSIA, Port, Horizon Island, Horizon Arena, Horizon Motorplex) مع بصمات الأوبجكتات مدوّرة حسب `rz` وأطول الأبراج موسومة برقم الموديل والارتفاع
+- `07-elevation-profile.png` — مقطع جانبي (X/Y مقابل Z) يوضح ارتفاعات الأبراج والتضاريس
+- `08-density-heatmap.png` — كثافة الأوبجكتات على الخريطة
+
+إعادة توليد الصور بعد أي تعديل على الخريطة: `python3 horizon-map/tools/render_map_images.py`
+
+## البناء التلقائي (GitHub Actions)
+
+كل دفعة (push) على فرع `GTA-2.10` تشغّل البناء تلقائياً في **Actions**:
+
+- `android-debug.yml` — يبني Debug APK + يشغّل lint + يرفع تقرير lint كـ artifact
+- `android-release.yml` — يبني Release APK ويتحقق من التوقيع والمحتويات
+
+## تصليحات مراجعة شاملة (Lint + أخطاء كود)
+
+تم فحص اللانشر بـ Android Lint والبناء الكامل وإصلاح كل الأخطاء الحرجة (من 6 Fatal + 11 Error إلى **صفر**):
+
+- **`attachedit.xml`**: إصلاح 4 معرفات مكسورة (`attach_topbott_icon` وغيرها كانت تشير لعناصر غير موجودة) وإضافة القيود الناقصة (MissingConstraints) — شاشة تعديل الأوبجكتات كانت تقفز لمواقع خاطئة
+- **`FirebaseMessageReceiver`**: إضافة `FLAG_IMMUTABLE` للـ PendingIntent (إلزامي من Android 12)، دالة `onNewToken`، حماية من `null`
+- **`AndroidManifest`**: إضافة `LEANBACK_LAUNCHER` لنشاط اللعبة
+- **`MainActivity`**: إزالة انهيار `RuntimeException` عند فشل قائمة السيرفرات، حد أقصى 3 محاولات إعادة بدل التكرار اللانهائي، إزالة حلقات انتظار `Thread.sleep` على الخيط الرئيسي (كانت تجمّد الواجهة)، حماية من `null` في نتائج استعلام السيرفر، إغلاق الـ UDP socket في كل المسارات
+- **`UpdateService`**: حد أقصى 3 محاولات لتنزيل تحديث اللعبة بدل التكرار الذاتي اللانهائي عند الخطأ
+- **`SplashActivity`**: `apply()` بدل `commit()`
+- إزالة بقايا هوية **Las Venturas** من ملفات Actions وتوحيدها على Horizon RP، وإصلاح خطأ إملائي `Adress` → `Address`
+
 ## ما تم إصلاحه وتحسينه في اللانشر
 
 - هوية Horizon RP كاملة: اسم التطبيق `Horizon RP`، الإصدار `2.1.0-horizon` (versionCode 2100)، شعار وأيقونة وأيقونة تكيفية جديدة متناسقة مع خلفية لوس سانتوس الحالية في اللانشر.

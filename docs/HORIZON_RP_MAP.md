@@ -8,6 +8,10 @@
 - **خريطة عالم كاملة على الخادم** (`horizon-map/gamemode/horizon_map.inc`): 976 أوبجكت ديناميكي على 18 حي — Downtown, Vinewood, Vespucci, Richman, Rockford, La Mesa, LSIA, Port, Sandy Shores, Mount Chiliad، والمناطق الحصرية Horizon Island / Financial District / Arena / Motorplex / Resort / Metro / Tech Park / Wildlands.
 - مناطق تفاعلية بأسماء الأحياء (`horizon_zones.inc`) تظهر للاعب عند دخول كل حي، وقالب مود جاهز (`horizon_rp.pwn`) وإعدادات خادم نموذجية (`server.cfg.example`).
 
+## صور الخريطة
+
+صور مطابقة 1:1 لبيانات الخريطة الحقيقية في [`horizon-map/images/`](../horizon-map/images/) — خريطة العالم العامة مرقمة، فهرس الأحياء، خرائط تكبير لكل حي رئيسي، مقطع ارتفاعات، وخريطة كثافة. مولّدة من `horizon_map.inc` مباشرة عبر `horizon-map/tools/render_map_images.py`.
+
 ## ملاحظة مهمة حول GTA V Los Santos
 
 خريطة **GTA V Los Santos الأصلية** ليست خريطة SA-MP جاهزة ولا يمكن نسخها إلى عميل San Andreas (محرك وصيغ ملفات مختلفة تمامًا). لذلك بُني عالم Horizon RP بالطريقة الصحيحة تقنيًا:

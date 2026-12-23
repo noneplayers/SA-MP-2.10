@@ -52,6 +52,7 @@ public class UpdateService extends Service {
     public UpdateActivity.UpdateStatus mUpdateStatus = UpdateActivity.UpdateStatus.Undefined;
 
     public boolean mDownloadingStatus = false;
+    private int mDownloadGameRetries = 0;
 
     public long mUpdateGameDataSize = 0;
     public long mUpdateGameDataSizeUpdated = 0;
@@ -502,14 +503,20 @@ public class UpdateService extends Service {
                 }
                 setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
                 mDownloadingStatus = false;
+                mDownloadGameRetries = 0;
                 Log.d("x1y2z", "completed");
             }
 
             @Override
             public void onError(Error error) {
                 mDownloadingStatus = false;
-                downloadGame();
-                Log.d("x1y2z", "error downloadgame");
+                Log.e("HorizonRP", "downloadgame error (retry " + mDownloadGameRetries + "): " + error);
+                if (mDownloadGameRetries < 3) {
+                    mDownloadGameRetries++;
+                    downloadGame();
+                } else {
+                    Log.e("HorizonRP", "giving up game download after retries; reenter launcher to try again");
+                }
             }
         });
 

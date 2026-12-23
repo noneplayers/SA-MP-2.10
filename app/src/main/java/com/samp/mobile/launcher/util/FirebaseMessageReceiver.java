@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.util.Log;
 import android.widget.RemoteViews;
 
 import androidx.core.app.NotificationCompat;
@@ -23,6 +24,15 @@ import java.util.concurrent.ExecutionException;
 import com.samp.mobile.launcher.SplashActivity;
 
 public class FirebaseMessageReceiver extends FirebaseMessagingService {
+
+    @Override
+    public void onNewToken(String token) {
+        super.onNewToken(token);
+        // Horizon RP: token refresh is handled by Firebase automatically;
+        // override exists so the launcher observes token changes (lint).
+        Log.d("HorizonRP", "FCM token refreshed");
+    }
+
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
         if(remoteMessage.getData().size()>0){
@@ -58,7 +68,7 @@ public class FirebaseMessageReceiver extends FirebaseMessagingService {
         String channel_id="web_app_channel";
         intent.putExtra("notif_message", message );
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pendingIntent=PendingIntent.getActivity(this,0,intent,PendingIntent.FLAG_ONE_SHOT);
+        PendingIntent pendingIntent=PendingIntent.getActivity(this,0,intent,PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
 
         Uri uri= RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         NotificationCompat.Builder builder=new NotificationCompat.Builder(getApplicationContext(),channel_id)
@@ -78,7 +88,7 @@ public class FirebaseMessageReceiver extends FirebaseMessagingService {
         }
         NotificationManager notificationManager= (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
-            NotificationChannel notificationChannel=new NotificationChannel(channel_id,"web_app",NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel notificationChannel=new NotificationChannel(channel_id,"Horizon RP",NotificationManager.IMPORTANCE_HIGH);
             notificationChannel.setSound(uri,null);
             notificationManager.createNotificationChannel(notificationChannel);
         }
@@ -89,7 +99,7 @@ public class FirebaseMessageReceiver extends FirebaseMessagingService {
         Intent intent=new Intent(this, SplashActivity.class);
         String channel_id="web_app_channel";
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pendingIntent=PendingIntent.getActivity(this,0,intent,PendingIntent.FLAG_ONE_SHOT);
+        PendingIntent pendingIntent=PendingIntent.getActivity(this,0,intent,PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
         Uri uri= RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         NotificationCompat.Builder builder=new NotificationCompat.Builder(getApplicationContext(),channel_id)
                 .setSmallIcon(R.mipmap.ic_launcher)
@@ -103,7 +113,7 @@ public class FirebaseMessageReceiver extends FirebaseMessagingService {
                     .setSmallIcon(R.mipmap.ic_launcher);
         NotificationManager notificationManager= (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
-            NotificationChannel notificationChannel=new NotificationChannel(channel_id,"web_app",NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel notificationChannel=new NotificationChannel(channel_id,"Horizon RP",NotificationManager.IMPORTANCE_HIGH);
             notificationChannel.setSound(uri,null);
             notificationManager.createNotificationChannel(notificationChannel);
         }
@@ -111,6 +121,9 @@ public class FirebaseMessageReceiver extends FirebaseMessagingService {
     }
 
     public Bitmap getBitmapFromURL(String str) {
+        if (str == null || str.isEmpty()) {
+            return null;
+        }
         try {
             return Glide.with(this).asBitmap().load(str).submit().get();
         }  catch (InterruptedException e) {

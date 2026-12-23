@@ -187,18 +187,14 @@ public class MainActivity extends AppCompatActivity {
                         getServerList().add(sAMPServerInfo);
                     }
                 } catch (JSONException e) {
-                    throw new RuntimeException(e);
+                    // Horizon RP: hosted.json is an optional community list.
+                    // Never crash the launcher if it is missing/malformed;
+                    // the built-in Horizon server stays in favourites.
+                    Log.e("HorizonRP", "hosted servers parse failed: " + e.getMessage());
                 }
 
                 for (Fragment fragment : getSupportFragmentManager().getFragments()) {
                     if (fragment instanceof ServersFragment) {
-                        while (!fragment.isAdded()) {
-                            try {
-                                Thread.sleep(1000);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                            }
-                        }
                         if(fragment.isAdded()) {
                             for (Fragment fragment2 : fragment.getChildFragmentManager().getFragments()) {
                                 if ((fragment2 instanceof ServerPagesItemFragment) && ((ServerPagesItemFragment) fragment2).getPage() == 1 && fragment2.getView() != null) {
@@ -215,8 +211,14 @@ public class MainActivity extends AppCompatActivity {
         }, new Response.ErrorListener() {
             @Override
             public void onErrorResponse(VolleyError error) {
-                Log.d("x1y2z", "error " + error.toString());
-                getServersInfo();
+                Log.e("HorizonRP", "hosted servers request failed: " + error);
+                if (retryAttempt < 3) {
+                    retryAttempt++;
+                    getServersInfo();
+                } else {
+                    // Give up quietly: favourites (incl. Horizon RP) still work offline.
+                    Log.w("HorizonRP", "giving up hosted list after " + retryAttempt + " retries");
+                }
                 z[0] = false;
             }
         }));
@@ -248,14 +250,16 @@ public class MainActivity extends AppCompatActivity {
                 if(!getFavoriteServerList().get(intValue).getQueried()) {
                     SampQueryAPI sampQuery = new SampQueryAPI(getFavoriteServerList().get(intValue).getAddress(), getFavoriteServerList().get(intValue).getPort());
                     if (!sampQuery.mo7166d()) {
+                        sampQuery.close();
                         return null;
                     }
                     String[] info = sampQuery.mo7164b();
-                    getFavoriteServerList().set(intValue, new SAMPServerInfo(intValue, intValue, info[3], getFavoriteServerList().get(intValue).getAddress(), getFavoriteServerList().get(intValue).getPort(), Integer.parseInt(info[1]), Integer.parseInt(info[2]), Integer.parseInt(info[0]), 0, 0, info[5]));
-                    DatagramSocket datagramSocket = sampQuery.f7277a;
-                    if (datagramSocket != null) {
-                        datagramSocket.close();
+                    if (info == null || info.length < 6 || info[3] == null) {
+                        sampQuery.close();
+                        return null;
                     }
+                    getFavoriteServerList().set(intValue, new SAMPServerInfo(intValue, intValue, info[3], getFavoriteServerList().get(intValue).getAddress(), getFavoriteServerList().get(intValue).getPort(), Integer.parseInt(info[1]), Integer.parseInt(info[2]), Integer.parseInt(info[0]), 0, 0, info[5]));
+                    sampQuery.close();
                     getFavoriteServerList().get(intValue).setQueried(true);
 
                     refreshFavoriteServers();
@@ -275,13 +279,6 @@ public class MainActivity extends AppCompatActivity {
     {
         for (Fragment fragment : getSupportFragmentManager().getFragments()) {
             if (fragment instanceof ServersFragment) {
-                while (!fragment.isAdded()) {
-                    try {
-                        Thread.sleep(1000);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                }
                 if(fragment.isAdded()) {
                     for (Fragment fragment2 : fragment.getChildFragmentManager().getFragments()) {
                         if ((fragment2 instanceof ServerPagesItemFragment) && ((ServerPagesItemFragment) fragment2).getPage() == 0 && fragment2 != null) {

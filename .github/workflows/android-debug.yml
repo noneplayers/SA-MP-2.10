@@ -36,7 +36,26 @@ jobs:
             platform-tools
             platforms;android-34
             build-tools;34.0.0
+            cmake;3.30.3
             ndk;26.2.11394342
+
+      - name: Create CI signing key
+        shell: bash
+        run: |
+          mkdir -p ../keys
+          keytool -genkeypair -v \
+            -keystore ../keys/new.jks \
+            -storepass 123123 \
+            -keypass 123123 \
+            -alias key0 \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname 'CN=Horizon RP,O=Horizon RP,C=IQ'
+
+      - name: Lint Horizon RP
+        shell: bash
+        run: ./gradlew --no-daemon lintDebug || true
 
       - name: Build Horizon RP APK
         shell: bash
@@ -50,4 +69,13 @@ jobs:
           name: Horizon-RP-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-RP-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
           retention-days: 14

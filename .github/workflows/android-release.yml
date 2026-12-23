@@ -1,4 +1,4 @@
-name: Build Las Venturas RP Android
+name: Build Horizon RP Android (Release)
 
 on:
   workflow_dispatch:
@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: las-venturas-android-${{ github.ref }}
+  group: horizon-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-release-apk:
-    name: Build Las Venturas RP release APK
+    name: Build Horizon RP release APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -50,9 +50,9 @@ jobs:
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
-            -dname 'CN=Las Venturas RP,O=Las Venturas RP,C=IQ'
+            -dname 'CN=Horizon RP,O=Horizon RP,C=IQ'
 
-      - name: Build Las Venturas RP APK
+      - name: Build Horizon RP release APK
         shell: bash
         run: |
           chmod +x ./gradlew
@@ -68,10 +68,10 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
           sha256sum "$APK"
 
-      - name: Upload Las Venturas RP APK
+      - name: Upload Horizon RP release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Las-Venturas-RP-release-apk
+          name: Horizon-RP-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
