@@ -97,7 +97,13 @@ public class GTASA extends WarMedia {
 
         // The native engine reads this file during super.onCreate().
         // MainActivity is not guaranteed to run first because SAMP is the launcher activity.
-        ConfigValidator.validateConfigFiles(this);
+        if (!ConfigValidator.validateConfigFiles(this)) {
+            Toast.makeText(this,
+                    "لم تكتمل ملفات اللعبة داخل مجلد التطبيق. أغلق اللانشر وافتحه مرة ثانية.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         System.out.println("GTASA onCreate");
         //  gtasaSelf = this;
         //  wantsAccelerometer = true;

@@ -4,68 +4,115 @@ import android.content.Context;
 import android.content.res.AssetManager;
 import android.util.Log;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 
-public class ConfigValidator {
+/** Validates and materializes the files required by the GTA 2.10 native engine. */
+public final class ConfigValidator {
     private static final String TAG = "ConfigValidator";
+    private static final String[] REQUIRED_FILES = new String[] {
+            "Text/american.gxt",
+            "Textures/fonts/RussianFont.png",
+            "Textures/fonts/RussianFont.met",
+            "data/mainV1.scm",
+            "data/scriptv1.img",
+            "data/script/scriptv1.img",
+            "data/fonts.dat",
+            "data/handling.cfg"
+    };
+
+    private ConfigValidator() { }
 
     public static boolean validateConfigFiles(Context context) {
-        File externalFilesDir = context.getExternalFilesDir(null);
-        if (externalFilesDir == null) {
+        File root = context.getExternalFilesDir(null);
+        if (root == null) {
             Log.e(TAG, "External files directory is unavailable");
             return false;
         }
-
-        File file = new File(externalFilesDir, "SAMP/settings.ini");
-        if (!file.exists() || file.length() == 0L || !file.canRead()) {
-            File parent = file.getParentFile();
+        File settings = new File(root, "SAMP/settings.ini");
+        if (!settings.isFile() || settings.length() == 0L || !settings.canRead()) {
+            File parent = settings.getParentFile();
             if (parent == null || (!parent.exists() && !parent.mkdirs())) {
-                Log.e(TAG, "Unable to create settings directory: " + file.getParent());
+                Log.e(TAG, "Unable to create settings directory: " + settings.getParent());
                 return false;
             }
-
-            if (!copyAsset(context.getAssets(), "settings.ini", file.toString())) {
-                Log.e(TAG, "Unable to copy settings.ini to " + file.getAbsolutePath());
+            if (!copyAsset(context.getAssets(), "settings.ini", settings)) {
+                Log.e(TAG, "Unable to copy settings.ini to " + settings.getAbsolutePath());
                 return false;
             }
         }
-        boolean valid = file.isFile() && file.canRead() && file.length() > 0L;
-        Log.i(TAG, "settings.ini path=" + file.getAbsolutePath()
-                + " size=" + file.length() + " readable=" + file.canRead()
-                + " valid=" + valid);
+        boolean assetsReady = materializeGameAssets(context, root);
+        boolean valid = settings.isFile() && settings.canRead() && settings.length() > 0L && assetsReady;
+        Log.i(TAG, "settings.ini path=" + settings.getAbsolutePath()
+                + " size=" + settings.length() + " readable=" + settings.canRead()
+                + " gameAssetsReady=" + assetsReady + " valid=" + valid);
         return valid;
-        /*File file2 = new File(externalFilesDir, "gta_sa.set");
-        if (!file2.exists()) {
-            file2.getParentFile().mkdirs();
-            copyAsset(context.getAssets(), "gta_sa.set", file2.toString());
-        }*/
     }
 
-    static boolean copyAsset(AssetManager assetManager, String str, String str2) {
-        try (InputStream inputStream = assetManager.open(str);
-             OutputStream outputStream = new FileOutputStream(str2)) {
-            copyFile(inputStream, outputStream);
-            outputStream.flush();
+    /** Copies only missing files listed by the repository's asset manifest. */
+    private static boolean materializeGameAssets(Context context, File root) {
+        boolean ok = true;
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(context.getAssets().open("assetfile.txt")))) {
+            reader.readLine(); // number of entries
+            String path;
+            while ((path = reader.readLine()) != null) {
+                path = path.trim();
+                if (path.isEmpty() || "assetfile.txt".equals(path)) continue;
+                File destination = new File(root, path);
+                if (!destination.isFile() || destination.length() == 0L) {
+                    if (!copyAsset(context.getAssets(), path, destination)) {
+                        Log.e(TAG, "Unable to materialize asset: " + path);
+                        ok = false;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Unable to read assetfile.txt", e);
+            ok = false;
+        }
+        for (String path : REQUIRED_FILES) {
+            File file = new File(root, path);
+            if (!file.isFile() || file.length() == 0L || !file.canRead()) {
+                Log.e(TAG, "Required GTA asset missing: " + file.getAbsolutePath());
+                ok = false;
+            }
+        }
+        return ok;
+    }
+
+    public static boolean areGameFilesReady(Context context) {
+        File root = context.getExternalFilesDir(null);
+        if (root == null) return false;
+        for (String path : REQUIRED_FILES) {
+            File file = new File(root, path);
+            if (!file.isFile() || file.length() == 0L || !file.canRead()) return false;
+        }
+        return true;
+    }
+
+    static boolean copyAsset(AssetManager assets, String assetPath, File destination) {
+        File parent = destination.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
+        try (InputStream input = assets.open(assetPath);
+             OutputStream output = new FileOutputStream(destination)) {
+            copyFile(input, output);
+            output.flush();
             return true;
         } catch (Exception e) {
-            Log.e(TAG, "Failed to copy asset " + str, e);
+            Log.e(TAG, "Failed to copy asset " + assetPath, e);
             return false;
         }
     }
 
-    static void copyFile(InputStream inputStream, OutputStream outputStream) throws IOException {
-        byte[] bArr = new byte[1024];
-        while (true) {
-            int read = inputStream.read(bArr);
-            if (read != -1) {
-                outputStream.write(bArr, 0, read);
-            } else {
-                return;
-            }
-        }
+    static void copyFile(InputStream input, OutputStream output) throws IOException {
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
     }
 }

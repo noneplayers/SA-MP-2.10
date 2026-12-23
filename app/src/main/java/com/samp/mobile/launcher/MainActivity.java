@@ -90,7 +90,6 @@ public class MainActivity extends AppCompatActivity {
 
         mServersList = new ArrayList<>();
         mFavoriteServersList = new ArrayList<>();
-        addHorizonServer();
 
         ConfigValidator.validateConfigFiles(this);
 
@@ -147,26 +146,10 @@ public class MainActivity extends AppCompatActivity {
         }
         ((ImageView)tabLayout.getTabAt(0).getCustomView().findViewById(R.id.imageView2)).setBackgroundResource(tabSelectedImages[0]);
 
+        // Las Venturas RP is the built-in server for this branded client.
+        FavoritesInfo.AddServer(this, 0, 0, "142.132.203.47", 21299);
         getServersInfo();
         getFavoriteServersInfo();
-    }
-
-    private void addHorizonServer() {
-        SAMPServerInfo horizon = new SAMPServerInfo(
-                1,
-                8899,
-                "Horizon RP",
-                "46.224.77.130",
-                8899,
-                0,
-                1000,
-                0,
-                1,
-                1,
-                "Arabic"
-        );
-        horizon.setServerMode("Roleplay");
-        mServersList.add(horizon);
     }
 
     public final ArrayList<SAMPServerInfo> getServerList() {
@@ -203,7 +186,7 @@ public class MainActivity extends AppCompatActivity {
                         getServerList().add(sAMPServerInfo);
                     }
                 } catch (JSONException e) {
-                    Log.e("HorizonRP", "Invalid hosted server response; keeping the local Horizon RP entry", e);
+                    throw new RuntimeException(e);
                 }
 
                 for (Fragment fragment : getSupportFragmentManager().getFragments()) {
@@ -231,7 +214,8 @@ public class MainActivity extends AppCompatActivity {
         }, new Response.ErrorListener() {
             @Override
             public void onErrorResponse(VolleyError error) {
-                Log.e("HorizonRP", "Hosted server list unavailable; using the local Horizon RP entry", error);
+                Log.d("x1y2z", "error " + error.toString());
+                getServersInfo();
                 z[0] = false;
             }
         }));
@@ -243,7 +227,10 @@ public class MainActivity extends AppCompatActivity {
     {
         for(int i = 0; i< FavoritesInfo.getServerList(this).size(); i++)
         {
-            SAMPServerInfo serverInfo = new SAMPServerInfo(i, i, "Loading...", FavoritesInfo.getServerList(this).get(i).ip, FavoritesInfo.getServerList(this).get(i).port, 0, 0, 0, 0, 0, "English");
+            String favoriteIp = FavoritesInfo.getServerList(this).get(i).ip;
+            int favoritePort = FavoritesInfo.getServerList(this).get(i).port;
+            String favoriteName = ("142.132.203.47".equals(favoriteIp) && favoritePort == 21299) ? "Las Venturas RP" : "Loading...";
+            SAMPServerInfo serverInfo = new SAMPServerInfo(i, i, favoriteName, favoriteIp, favoritePort, 0, 0, 0, 0, 0, "Arabic");
             serverInfo.setFavorite(true);
             serverInfo.setQueried(false);
             getFavoriteServerList().add(serverInfo);
