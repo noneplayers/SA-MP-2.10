@@ -389,7 +389,7 @@ public class UpdateService extends Service {
                         obtain.getData().putString("status", UpdateActivity.UpdateStatus.DownloadGameData.name());
                         obtain.getData().putBoolean("withProgress", true);
                         obtain.getData().putLong("current", longRef1.element+progress.currentBytes);
-                        obtain.getData().putLong("total", mUpdateGameDataSize/2);
+                        obtain.getData().putLong("total", mUpdateGameDataSize);
                         obtain.getData().putString("filename", (String)arrayList1.get(intRef.element));
                         obtain.getData().putLong("totalfiles", arrayList.size());
                         obtain.getData().putLong("currentfile", intRef.element);
@@ -526,9 +526,13 @@ public class UpdateService extends Service {
     public boolean isGameUpdateExists() {
         PackageInfo packageInfo = null;
         try {
-            packageInfo = getPackageManager().getPackageInfo("com.samp.mobile", PackageManager.GET_ACTIVITIES);
+            packageInfo = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_ACTIVITIES);
         } catch (PackageManager.NameNotFoundException e) {
             e.printStackTrace();
+        }
+        if (packageInfo == null) {
+            Log.e("UpdateService", "Unable to read the installed Horizon RP package version");
+            return true;
         }
         Log.d("x1y2z", "isGameUpdateExists -> currentVersion " + packageInfo.versionCode + " | mUpdateVersion " + this.mUpdateVersion);
         return packageInfo.versionCode == this.mUpdateVersion ? false:true;

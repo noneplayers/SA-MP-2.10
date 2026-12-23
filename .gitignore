@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Local signing material and generated release files must never be committed.
+*.jks
+*.keystore
+keystore.properties
+/keys/
+app/release/

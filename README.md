@@ -1,59 +1,42 @@
-# SA-MP 2.10 (Android)
+# Horizon RP — SA-MP 2.10 Android
 
-Modern **SA-MP 2.10** client for **Grand Theft Auto: San Andreas (Android)**.
+عميل Android حديث لـ **SA-MP 2.10** يعمل مع **Grand Theft Auto: San Andreas**. تمت تهيئة هذا الفرع ليكون أساس لانشر لعبة **Horizon RP**.
 
-> **Status:** Active Development 🚧
+## ما تم إصلاحه وتحسينه
 
-## Features
+- تغيير اسم التطبيق والإصدار إلى Horizon RP `1.0.0`.
+- إزالة مفاتيح التوقيع وكلمات المرور المضمّنة من إعدادات Gradle.
+- إصلاح صلاحيات Android بحيث لا يبدأ اللانشر قبل منح كل الصلاحيات المطلوبة.
+- إصلاح حساب تقدم تنزيل ملفات اللعبة.
+- جعل فحص إصدار التطبيق يعتمد على `getPackageName()` بدلاً من اسم حزمة ثابت، مع حماية من `null`.
+- إضافة توثيق واضح لفصل خريطة الخادم عن ملفات اللانشر.
+- دعم ARM32 وARM64 للأجهزة الحديثة.
 
-* ✅ Android **ARM32 and ARM64** support
-* ✅ ShadowHook integration
-* ✅ Support for modern Android devices
-* ✅ Game cache location:
+## المتطلبات
 
-```text
-/storage/emulated/0/GTA/
-```
+- جهاز Android بإصدار يدعم `minSdk 26`.
+- معالج ARM32 أو ARM64.
+- نسخة قانونية ومتوافقة من ملفات GTA San Andreas.
+- اتصال إنترنت عند تنزيل تحديثات العميل أو ملفات اللعبة.
 
-## Requirements
+## البناء
 
-* Android device
-* ARM32 or ARM64 processor
-
-## Installation
-
-1. Install the APK.
-
-2. Download the game cache:
-
-[**Download GTA game cache**](https://drive.google.com/file/d/1JW2RscmpHNz8g51phxjjKkubTV2ZDEmD/view?usp=drivesdk)
-
-[**Download CRMP game cache**](https://drive.google.com/file/d/13W2zAgsMAFAvTTS7YVGtgSgyv2BPYbLk/view?usp=drivesdk)
-
-3. Extract the cache to:
-
-```text
-/storage/emulated/0/GTA/
-```
-
-4. Launch the game.
-
-## Building
-
-Clone the `GTA-2.10` branch:
+افتح المشروع في Android Studio أو نفّذ:
 
 ```bash
-git clone --branch GTA-2.10 --single-branch https://github.com/kuzia15/SAMP-Mobile.git
+bash ./gradlew assembleDebug
 ```
 
-Open the project in Android Studio and build it using the appropriate ARM32 or ARM64 configuration.
+لإنشاء نسخة Release، استخدم توقيعك المحلي عبر Android Studio أو إعدادات Gradle المحلية. لا تضع ملفات `.jks` أو كلمات المرور في GitHub.
 
-## Project Status
+## ملفات اللعبة والخريطة
 
-This project is under active development. New fixes and improvements may be added over time.
+يستخدم العميل ملفات اللعبة من المسار الذي يحدده نظام التحديث. خريطة GTA V Los Santos الأصلية ليست جزءاً من كود SA-MP Android ولا يمكن إدراجها كملف جاهز هنا؛ راجع [توثيق الخريطة](docs/HORIZON_RP_MAP.md) لمعرفة طريقة تجهيز حزمة خريطة متوافقة ومرخّصة لخادم Horizon RP.
 
-## License
+## الحالة الحالية
 
-This project is provided for educational and research purposes only.
+هذا الفرع يركز على عميل Android واللانشر. عنوان الخادم، قائمة السيرفرات، وحزمة خرائط RP يجب ضبطها في خدمات Horizon RP الخاصة بك قبل نشر APK للاعبين.
 
-Grand Theft Auto, Grand Theft Auto: San Andreas and SA-MP are trademarks of their respective owners. This project is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or the original SA-MP development team.
+## الترخيص والتنبيه
+
+هذا المشروع لأغراض تعليمية وبحثية. Grand Theft Auto وGrand Theft Auto: San Andreas وSA-MP علامات مملوكة لأصحابها. المشروع غير تابع أو معتمد من Rockstar Games أو Take-Two Interactive أو فريق SA-MP الأصلي.

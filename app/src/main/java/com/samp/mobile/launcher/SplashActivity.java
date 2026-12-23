@@ -77,7 +77,7 @@ public class SplashActivity extends AppCompatActivity {
 
         if(!SignatureChecker.isSignatureValid(this, getPackageName()))
         {
-            ((TextView)findViewById(R.id.launcher_orig_text)).setText("Using not original launcher");
+            ((TextView)findViewById(R.id.launcher_orig_text)).setText(R.string.launcher_original);
         }
         else {
             Config.currentContext = this;
@@ -187,7 +187,7 @@ public class SplashActivity extends AppCompatActivity {
                 if (valueOf2 == UpdateActivity.GameStatus.UpdateRequired) {
                     if(!new SharedPreferenceCore().getBoolean(SplashActivity.this, "MODIFIED_DATA")) {
                         if(!isFinishing()) {
-                            builder.setMessage("Game data update found!\nDo you want to update?")
+                            builder.setMessage("Horizon RP game data update found!\nDo you want to update?")
                                     .setCancelable(false)
                                     .setPositiveButton("Update", new DialogInterface.OnClickListener() {
                                         public void onClick(DialogInterface dialog, int id) {
@@ -250,12 +250,12 @@ public class SplashActivity extends AppCompatActivity {
 
         for (int i = 0; i < size; i++) {
             if (ContextCompat.checkSelfPermission(this, permissions[i])
-                    == PackageManager.PERMISSION_GRANTED) {
-                return true;
+                    != PackageManager.PERMISSION_GRANTED) {
+                return false;
             }
         }
 
-        return false;
+        return true;
     }
 
     @Override
@@ -264,8 +264,8 @@ public class SplashActivity extends AppCompatActivity {
         if (requestCode != 1) {
             return;
         }
-        if (grantResults.length <= 0 || grantResults[0] != 0) {
-            Toast.makeText(this, "Permissions not granted!", Toast.LENGTH_LONG).show();
+        if (!isPermissionsGranted()) {
+            Toast.makeText(this, getString(R.string.no_permissions), Toast.LENGTH_LONG).show();
         } else {
             mIsBind = bindService(new Intent(this, UpdateService.class), mConnection, Context.BIND_AUTO_CREATE);
         }
