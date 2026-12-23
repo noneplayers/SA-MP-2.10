@@ -87,12 +87,11 @@ public class SplashActivity extends AppCompatActivity {
                 builder.setMessage("There is no internet connection.\n" +
                                 "Please exit, connect to the internet and reenter the launcher")
                         .setCancelable(false)
-                        .setPositiveButton("Ok", new DialogInterface.OnClickListener() {
+                        .setPositiveButton("Continue offline", new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface dialog, int id) {
                                 FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(false);
-
-                                finishAndRemoveTask();
-                                System.exit(0);
+                                startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                                finish();
                                 dialog.dismiss();
                             }
                         })

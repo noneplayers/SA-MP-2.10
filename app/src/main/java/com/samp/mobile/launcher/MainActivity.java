@@ -203,7 +203,7 @@ public class MainActivity extends AppCompatActivity {
                         getServerList().add(sAMPServerInfo);
                     }
                 } catch (JSONException e) {
-                    throw new RuntimeException(e);
+                    Log.e("HorizonRP", "Invalid hosted server response; keeping the local Horizon RP entry", e);
                 }
 
                 for (Fragment fragment : getSupportFragmentManager().getFragments()) {
@@ -231,8 +231,7 @@ public class MainActivity extends AppCompatActivity {
         }, new Response.ErrorListener() {
             @Override
             public void onErrorResponse(VolleyError error) {
-                Log.d("x1y2z", "error " + error.toString());
-                getServersInfo();
+                Log.e("HorizonRP", "Hosted server list unavailable; using the local Horizon RP entry", error);
                 z[0] = false;
             }
         }));
