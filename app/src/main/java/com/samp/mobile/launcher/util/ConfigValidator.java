@@ -33,10 +33,10 @@ public final class ConfigValidator {
     // font textures through the loaded databases. Starting the game
     // without them crashed with SIGSEGV in TextureDatabaseRuntime::
     // GetTexture (fault 0x110) on TECNO CK8n -- see logcat 2026-12-23.
-    // These .txt files are format-independent (no .dxt/.pvr/.etc infix),
-    // so this gate is safe for every GPU type. "samp" is included because
-    // the non-VER_SAMP branch of InitialiseRenderWare (the one actually
-    // compiled, VER_SAMP is never defined) loads it too.
+        // These descriptors are format-independent; payload validation below
+        // also checks the required compressed files for the detected GPU.
+        // "samp" is included because the non-VER_SAMP branch of
+        // InitialiseRenderWare (the one actually compiled) loads it too.
     private static final String[] REQUIRED_TEXDB_FILES = new String[] {
             "texdb/mobile/mobile.txt",
             "texdb/txd/txd.txt",
@@ -46,6 +46,15 @@ public final class ConfigValidator {
             "texdb/menu/menu.txt",
             "texdb/samp/samp.txt"
     };
+
+    // The core databases loaded with DF_Default require a complete compressed
+    // payload, not just their descriptor. The ETC-class path uses DXT fallback
+    // because the current cache manifest has no .etc variants. player/menu are
+    // explicitly loaded as PVR by the native engine.
+    private static final String[] DEFAULT_TEXDB_DATABASES = new String[] {
+            "mobile", "txd", "gta3", "gta_int", "samp"
+    };
+    private static final String[] PVR_TEXDB_DATABASES = new String[] {"player", "menu"};
 
     private ConfigValidator() { }
 
@@ -76,7 +85,7 @@ public final class ConfigValidator {
                     + " size=" + settings.length() + " readable=" + settings.canRead());
         }
         boolean assetsReady = materializeGameAssets(context, root);
-        boolean texdbReady = areTexdbFilesReady(root);
+        boolean texdbReady = areTexdbFilesReady(root, 0);
         boolean valid = settings.isFile() && settings.canRead() && settings.length() > 0L
                 && assetsReady && texdbReady;
         Log.i(TAG, "settings.ini path=" + settings.getAbsolutePath()
@@ -127,16 +136,22 @@ public final class ConfigValidator {
         }
         // The native font init crashes hard (SIGSEGV) when texdb is
         // missing, so "ready to play" must include the texture databases.
-        return areTexdbFilesReady(root);
+        return areTexdbFilesReady(root, 0);
     }
 
     /** True only when every texture database the engine loads exists. */
     public static boolean areTexdbFilesReady(Context context) {
         File root = context.getExternalFilesDir(null);
-        return root != null && areTexdbFilesReady(root);
+        return root != null && areTexdbFilesReady(root, 0);
     }
 
-    private static boolean areTexdbFilesReady(File root) {
+    /** GPU type values match UpdateActivity: DXT=1, ETC=2, PVR=3. */
+    public static boolean areTexdbFilesReady(Context context, int gpuType) {
+        File root = context.getExternalFilesDir(null);
+        return root != null && areTexdbFilesReady(root, gpuType);
+    }
+
+    private static boolean areTexdbFilesReady(File root, int gpuType) {
         for (String path : REQUIRED_TEXDB_FILES) {
             File file = new File(root, path);
             if (!file.isFile() || file.length() == 0L || !file.canRead()) {
@@ -145,7 +160,34 @@ public final class ConfigValidator {
                 return false;
             }
         }
+
+        String coreFormat = gpuType == 3 ? "pvr" : (gpuType == 1 || gpuType == 2 ? "dxt" : null);
+        for (String database : DEFAULT_TEXDB_DATABASES) {
+            boolean ready = coreFormat == null
+                    ? (hasTexdbVariant(root, database, "dxt")
+                        || hasTexdbVariant(root, database, "pvr")
+                        || hasTexdbVariant(root, database, "etc"))
+                    : hasTexdbVariant(root, database, coreFormat);
+            if (!ready) {
+                Log.w(TAG, "Required " + (coreFormat == null ? "compressed" : coreFormat.toUpperCase())
+                        + " texture payload missing for texdb/" + database);
+                return false;
+            }
+        }
+        for (String database : PVR_TEXDB_DATABASES) {
+            if (!hasTexdbVariant(root, database, "pvr")) {
+                Log.w(TAG, "Required PVR texture payload missing for texdb/" + database);
+                return false;
+            }
+        }
         return true;
+    }
+
+    private static boolean hasTexdbVariant(File root, String database, String format) {
+        File data = new File(root, "texdb/" + database + "/" + database + "." + format + ".dat");
+        File index = new File(root, "texdb/" + database + "/" + database + "." + format + ".tmb");
+        return data.isFile() && data.length() > 0L && data.canRead()
+                && index.isFile() && index.length() > 0L && index.canRead();
     }
 
     static boolean copyAsset(AssetManager assets, String assetPath, File destination) {

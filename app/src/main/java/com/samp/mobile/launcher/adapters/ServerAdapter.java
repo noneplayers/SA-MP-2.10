@@ -79,8 +79,8 @@ public class ServerAdapter extends RecyclerView.Adapter<ServerAdapter.ViewHolder
         holder.mServerNameText.setText(mServersInfo.get(holder.getAdapterPosition()).getServerName());
 
         holder.mOnlineText.setText(mServersInfo.get(holder.getAdapterPosition()).getCurrentPlayerCount() + "/" + mServersInfo.get(holder.getAdapterPosition()).getMaxPlayerCount());
-        holder.mServerIP.setText("Address: " + mServersInfo.get(holder.getAdapterPosition()).getAddress());
-        holder.mMode.setText("Mode: " + mServersInfo.get(holder.getAdapterPosition()).getServerMode());
+        holder.mServerIP.setText("العنوان: " + mServersInfo.get(holder.getAdapterPosition()).getAddress());
+        holder.mMode.setText("النمط: " + mServersInfo.get(holder.getAdapterPosition()).getServerMode());
 
         holder.mLayout.setOnTouchListener(new ButtonAnimator(mContext, holder.mLayout));
         holder.mLayout.setOnClickListener(new View.OnClickListener() {

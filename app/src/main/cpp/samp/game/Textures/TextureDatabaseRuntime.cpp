@@ -4,6 +4,7 @@
 
 #include "TextureDatabaseRuntime.h"
 #include "../vendor/armhook/patch.h"
+#include <GLES2/gl2.h>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -28,6 +29,35 @@ static bool HorizonTexdbPresent(const char *withName) {
     return true;
 }
 
+// Some devices are classified as ETC by the launcher, but the live cache
+// channel does not publish ETC variants. Verify the complete payload pair
+// before asking libGTASA to load DXT, otherwise retain the engine's choice.
+static bool HorizonTexdbVariantPresent(const char *withName, const char *format) {
+    if (!withName || !format || !g_pszStorage) return false;
+    const char *extensions[] = {"dat", "tmb"};
+    for (const char *extension : extensions) {
+        char path[1024];
+        std::snprintf(path, sizeof(path), "%stexdb/%s/%s.%s.%s",
+                      g_pszStorage, withName, withName, format, extension);
+        FILE *file = std::fopen(path, "rb");
+        if (!file) return false;
+        std::fclose(file);
+    }
+    return true;
+}
+
+// Keep native DXT/PVR GPUs on their normal path. The fallback is only for
+// devices that have neither extension and would otherwise select ETC.
+static bool HorizonNeedsDxtFallback() {
+    const char *extensions = reinterpret_cast<const char *>(glGetString(GL_EXTENSIONS));
+    if (!extensions) return false;
+    const bool hasDxt = std::strstr(extensions, "GL_EXT_texture_compression_dxt1")
+            || std::strstr(extensions, "GL_EXT_texture_compression_s3tc")
+            || std::strstr(extensions, "GL_AMD_compressed_ATC_texture");
+    const bool hasPvr = std::strstr(extensions, "GL_IMG_texture_compression_pvrtc");
+    return !hasDxt && !hasPvr;
+}
+
 // True when at least one core database (mobile/txd/gta3/gta_int) is present.
 // Used by GetTexture(): with no database loaded at all, libGTASA crashes
 // instead of returning null, so we must short-circuit before calling it.
@@ -45,7 +75,14 @@ TextureDatabaseRuntime* TextureDatabaseRuntime::Load(const char *withName, bool 
         FLog("Horizon RP: texdb '%s' missing on disk, skipping load (download game data in launcher)", withName ? withName : "(null)");
         return nullptr;
     }
-    return CHook::CallFunction<TextureDatabaseRuntime*>(g_libGTASA + (VER_x32 ? 0x001EA864 + 1 : 0x28771C), withName, fullyLoad, forcedFormat);
+    TextureDatabaseFormat loadFormat = forcedFormat;
+    if (forcedFormat == TextureDatabaseFormat::DF_Default && HorizonNeedsDxtFallback()
+            && !HorizonTexdbVariantPresent(withName, "etc")
+            && HorizonTexdbVariantPresent(withName, "dxt")) {
+        loadFormat = TextureDatabaseFormat::DF_DXT;
+        FLog("Horizon RP: ETC cache missing for '%s'; loading verified DXT cache instead", withName);
+    }
+    return CHook::CallFunction<TextureDatabaseRuntime*>(g_libGTASA + (VER_x32 ? 0x001EA864 + 1 : 0x28771C), withName, fullyLoad, loadFormat);
 }
 
 void TextureDatabaseRuntime::Register(TextureDatabaseRuntime *toRegister) {

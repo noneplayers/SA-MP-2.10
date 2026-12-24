@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageView;
 
 import androidx.fragment.app.Fragment;
@@ -24,6 +25,10 @@ public class HomeFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
         ((MainActivity)getActivity()).hideKeyboard(getActivity());
+
+        Button connectButton = view.findViewById(R.id.home_connect_button);
+        connectButton.setOnTouchListener(new ButtonAnimator(getContext(), connectButton));
+        connectButton.setOnClickListener(v -> ((MainActivity) requireActivity()).connectToHorizonServer());
 
         ImageView yt_image = (ImageView) view.findViewById(R.id.youtube_logo);
         yt_image.setOnTouchListener(new ButtonAnimator(getContext(), yt_image));

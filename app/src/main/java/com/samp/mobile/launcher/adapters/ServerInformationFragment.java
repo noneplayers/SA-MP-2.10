@@ -28,6 +28,7 @@ import com.samp.mobile.launcher.MainActivity;
 import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.util.ButtonAnimator;
 import com.samp.mobile.launcher.util.ConfigValidator;
+import com.samp.mobile.launcher.util.DialogSizer;
 import com.samp.mobile.launcher.util.SAMPServerInfo;
 import com.samp.mobile.launcher.util.SharedPreferenceCore;
 
@@ -163,4 +164,9 @@ public class ServerInformationFragment extends Dialog {
         });
     }
 
+    @Override
+    public void show() {
+        super.show();
+        DialogSizer.fitToScreen(this, 560);
+    }
 }

@@ -47,8 +47,8 @@ public class FavouriteServerAdapter extends RecyclerView.Adapter<FavouriteServer
         holder.mServerNameText.setText(((MainActivity) mActivity).getFavoriteServerList().get(holder.getAdapterPosition()).getServerName());
 
         holder.mOnlineText.setText(((MainActivity) mActivity).getFavoriteServerList().get(holder.getAdapterPosition()).getCurrentPlayerCount() + "/" + ((MainActivity) mActivity).getFavoriteServerList().get(holder.getAdapterPosition()).getMaxPlayerCount());
-        holder.mServerIP.setText("Address: " + ((MainActivity) mActivity).getFavoriteServerList().get(holder.getAdapterPosition()).getAddress());
-        holder.mMode.setText("Mode: " + ((MainActivity) mActivity).getFavoriteServerList().get(holder.getAdapterPosition()).getServerMode());
+        holder.mServerIP.setText("العنوان: " + ((MainActivity) mActivity).getFavoriteServerList().get(holder.getAdapterPosition()).getAddress());
+        holder.mMode.setText("النمط: " + ((MainActivity) mActivity).getFavoriteServerList().get(holder.getAdapterPosition()).getServerMode());
 
         holder.mLayout.setOnTouchListener(new ButtonAnimator(mActivity, holder.mLayout));
         holder.mLayout.setOnClickListener(new View.OnClickListener() {

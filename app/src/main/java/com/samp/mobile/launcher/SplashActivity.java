@@ -88,7 +88,7 @@ public class SplashActivity extends AppCompatActivity {
     private void routeAfterTimeout() {
         mStatusReceived = true;
         try {
-            boolean texdbReady = ConfigValidator.areTexdbFilesReady(SplashActivity.this);
+            boolean texdbReady = ConfigValidator.areTexdbFilesReady(SplashActivity.this, mGpuType);
             if (texdbReady) {
                 startActivity(new Intent(SplashActivity.this, MainActivity.class));
             } else {
@@ -122,10 +122,9 @@ public class SplashActivity extends AppCompatActivity {
         }
 
             if (!Util.isNetworkConnected(Config.currentContext)) {
-                builder.setMessage("There is no internet connection.\n" +
-                                "Please exit, connect to the internet and reenter the launcher")
+                builder.setMessage(getString(R.string.splash_no_internet))
                         .setCancelable(false)
-                        .setPositiveButton("Continue offline", new DialogInterface.OnClickListener() {
+                        .setPositiveButton(R.string.splash_offline_continue, new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface dialog, int id) {
                                 FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(false);
                                 startActivity(new Intent(SplashActivity.this, MainActivity.class));
@@ -135,7 +134,7 @@ public class SplashActivity extends AppCompatActivity {
                         })
                         .setNegativeButton("", null);
                 AlertDialog alert = builder.create();
-                alert.setTitle("Info");
+                alert.setTitle(R.string.splash_info);
                 alert.show();
                 return;
             }
@@ -240,15 +239,15 @@ public class SplashActivity extends AppCompatActivity {
                     // texdb/*.txt is missing we MUST go through UpdateActivity
                     // instead of dropping the user into MainActivity, where
                     // tapping Play crashed the native engine (SIGSEGV 0x110).
-                    boolean texdbMissing = !ConfigValidator.areTexdbFilesReady(SplashActivity.this);
+                    boolean texdbMissing = !ConfigValidator.areTexdbFilesReady(SplashActivity.this, mGpuType);
                     if(texdbMissing) {
                         Log.w("x1y2z", "texdb incomplete on device; forcing game-data download before MainActivity");
                     }
                     if(texdbMissing || !new SharedPreferenceCore().getBoolean(SplashActivity.this, "MODIFIED_DATA")) {
                         if(!isFinishing()) {
-                            builder.setMessage("Horizon RP game data update found!\nDo you want to update?")
+                            builder.setMessage(getString(R.string.splash_update_message))
                                     .setCancelable(false)
-                                    .setPositiveButton("Update", new DialogInterface.OnClickListener() {
+                                    .setPositiveButton(R.string.splash_update, new DialogInterface.OnClickListener() {
                                         public void onClick(DialogInterface dialog, int id) {
                                             finish();
                                             Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
@@ -258,14 +257,14 @@ public class SplashActivity extends AppCompatActivity {
                                             dialog.dismiss();
                                         }
                                     })
-                                    .setNegativeButton("No", new DialogInterface.OnClickListener() {
+                                    .setNegativeButton(R.string.splash_no, new DialogInterface.OnClickListener() {
                                         @Override
                                         public void onClick(DialogInterface dialogInterface, int i) {
                                             // Never enter the launcher with an
                                             // incomplete texdb cache: Play would
                                             // crash natively. Force the download
                                             // flow (same as Update) instead.
-                                            if (!ConfigValidator.areTexdbFilesReady(SplashActivity.this)) {
+                                            if (!ConfigValidator.areTexdbFilesReady(SplashActivity.this, mGpuType)) {
                                                 Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
                                                 intent.putExtra("mode", UpdateActivity.UpdateMode.GameDataUpdate.name());
                                                 startActivity(intent);
@@ -277,7 +276,7 @@ public class SplashActivity extends AppCompatActivity {
                                         }
                                     });
                             AlertDialog alert = builder.create();
-                            alert.setTitle("Update");
+                            alert.setTitle(R.string.splash_update);
                             alert.show();
                         }
                     }
@@ -296,7 +295,7 @@ public class SplashActivity extends AppCompatActivity {
                     // user saw on 2026-12-23 16:20. Treat it as data-only:
                     // if texdb is ready go play, otherwise download data.
                     Log.w("x1y2z", "GameUpdateRequired from upstream channel ignored (foreign signature); routing by texdb");
-                    if (ConfigValidator.areTexdbFilesReady(SplashActivity.this)) {
+                    if (ConfigValidator.areTexdbFilesReady(SplashActivity.this, mGpuType)) {
                         startActivity(new Intent(SplashActivity.this, MainActivity.class));
                     } else {
                         Intent intent = new Intent(SplashActivity.this, UpdateActivity.class);
@@ -310,7 +309,7 @@ public class SplashActivity extends AppCompatActivity {
                     // with an incomplete cache (Play would crash natively).
                     // If texdb is already complete we can play offline;
                     // otherwise force the download flow which retries.
-                    if (ConfigValidator.areTexdbFilesReady(SplashActivity.this)) {
+                    if (ConfigValidator.areTexdbFilesReady(SplashActivity.this, mGpuType)) {
                         startActivity(new Intent(SplashActivity.this, MainActivity.class));
                     } else {
                         Log.w("x1y2z", "GameStatus Unknown and texdb incomplete; forcing UpdateActivity");

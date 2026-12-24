@@ -42,13 +42,13 @@ public class ServersFragment extends Fragment {
         @Override
         public CharSequence getPageTitle(int position) {
             if (position == 0) {
-                return "Favorites";
+                return "المفضلة";
             }
             else if (position == 1) {
-                return "Hosted";
+                return "السيرفرات المتاحة";
             }
 
-            return "None";
+            return "غير متاح";
         }
     }
 

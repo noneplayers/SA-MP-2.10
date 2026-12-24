@@ -29,6 +29,7 @@ import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.data.FavoritesInfo;
 import com.samp.mobile.launcher.util.ButtonAnimator;
 import com.samp.mobile.launcher.util.ConfigValidator;
+import com.samp.mobile.launcher.util.DialogSizer;
 import com.samp.mobile.launcher.util.SAMPServerInfo;
 import com.samp.mobile.launcher.util.SharedPreferenceCore;
 
@@ -77,7 +78,8 @@ public class FavouriteServerInformationFragment extends Dialog {
         EditText mServerPassword = findViewById(R.id.server_password);
         Button mSave = findViewById(R.id.save_favorites);
 
-        mSave.setVisibility(View.GONE);
+        mSave.setVisibility(View.VISIBLE);
+        mSave.setText(R.string.server_remove_favorite);
 
         if(!sampServerInfo.getHasPassword())
             mServerPassword.setVisibility(View.GONE);
@@ -195,4 +197,9 @@ public class FavouriteServerInformationFragment extends Dialog {
         });
     }
 
+    @Override
+    public void show() {
+        super.show();
+        DialogSizer.fitToScreen(this, 560);
+    }
 }

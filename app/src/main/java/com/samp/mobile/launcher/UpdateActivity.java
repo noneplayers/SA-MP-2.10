@@ -82,12 +82,12 @@ public class UpdateActivity extends AppCompatActivity{
             if (msg.what == 4) {
                 UpdateActivity.UpdateStatus valueOf = UpdateActivity.UpdateStatus.valueOf(msg.getData().getString("status", ""));
                 if (valueOf == UpdateStatus.DownloadGameData) {
-                    ((TextView)findViewById(R.id.installation_text)).setText("Updating game data...");
+                    ((TextView)findViewById(R.id.installation_text)).setText(R.string.download_game_data);
                     Log.d("x1y2z", "statusname = " + valueOf);
                     long j = msg.getData().getLong("total");
                     long j2 = msg.getData().getLong("current");
                     ((TextView) findViewById(R.id.fileName)).setText(msg.getData().getString("filename"));
-                    ((TextView) findViewById(R.id.fileCount)).setText(j2/1048576 + "MB/" + j/1048576+"MB");
+                    ((TextView) findViewById(R.id.fileCount)).setText(j2/1048576 + " / " + j/1048576 + " م.ب");
                     ProgressBar progressBar = findViewById(R.id.download_progress);
                     progressBar.setIndeterminate(false);
                     Log.d("UpdateActivity", (int) (j/1048576) + "/" + (int) (j2/1048576));
@@ -104,7 +104,7 @@ public class UpdateActivity extends AppCompatActivity{
                     progressBar.setMax((int) (j)/1048576);
                     progressBar.setProgress((int) (j2)/1048576);
                 } else if (valueOf == UpdateStatus.DownloadGame) {
-                    ((TextView)findViewById(R.id.installation_text)).setText("Updating game...");
+                    ((TextView)findViewById(R.id.installation_text)).setText(R.string.download_game);
                     Log.d("x1y2z", "statusname = " + valueOf);
                     long j = msg.getData().getLong("total");
                     long j2 = msg.getData().getLong("current");
@@ -147,7 +147,7 @@ public class UpdateActivity extends AppCompatActivity{
             }
             else if (msg.what == 1) {
                 Log.i("UpdateActivity", "UpdateService.UPDATE_GAME");
-                ((TextView)findViewById(R.id.installation_text)).setText("Installation...");
+                ((TextView)findViewById(R.id.installation_text)).setText(R.string.installing_game);
                 ProgressBar progressBar = (ProgressBar) UpdateActivity.this.findViewById(R.id.download_progress);
                 progressBar.setIndeterminate(true);
                 startActivity(new Intent(UpdateActivity.this, MainActivity.class));
@@ -181,7 +181,7 @@ public class UpdateActivity extends AppCompatActivity{
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(UpdateActivity.this, "Error, while installing apk. Reenter to the launcher.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(UpdateActivity.this, R.string.download_error, Toast.LENGTH_LONG).show();
                 }
             });
         }
