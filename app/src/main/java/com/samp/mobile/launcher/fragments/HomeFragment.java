@@ -35,6 +35,14 @@ public class HomeFragment extends Fragment {
             }
         });
 
+        View discordCard = view.findViewById(R.id.discord_card);
+        discordCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(HorizonConfig.DISCORD_URL)));
+            }
+        });
+
         ImageView discord_image = (ImageView) view.findViewById(R.id.discord_logo);
         discord_image.setOnTouchListener(new ButtonAnimator(getContext(), discord_image));
         discord_image.setOnClickListener(new View.OnClickListener() {

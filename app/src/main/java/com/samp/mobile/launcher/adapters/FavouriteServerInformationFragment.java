@@ -25,6 +25,7 @@ import com.samp.mobile.R;
 import com.samp.mobile.game.GTASA;
 import com.samp.mobile.game.SAMP;
 import com.samp.mobile.launcher.MainActivity;
+import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.data.FavoritesInfo;
 import com.samp.mobile.launcher.util.ButtonAnimator;
 import com.samp.mobile.launcher.util.ConfigValidator;
@@ -76,7 +77,7 @@ public class FavouriteServerInformationFragment extends Dialog {
         EditText mServerPassword = findViewById(R.id.server_password);
         Button mSave = findViewById(R.id.save_favorites);
 
-        mSave.setVisibility(View.VISIBLE);
+        mSave.setVisibility(View.GONE);
 
         if(!sampServerInfo.getHasPassword())
             mServerPassword.setVisibility(View.GONE);
@@ -130,17 +131,14 @@ public class FavouriteServerInformationFragment extends Dialog {
         mConnect.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                File file = new File(act.getExternalFilesDir(null) + "/SAMP/settings.ini");
-                if(file.exists()) {
-                    try {
-                        Wini wini = new Wini(file);
-                        String name = wini.get("client", "name");
-                        wini.put("client", "host", sampServerInfo.getAddress());
-                        wini.put("client", "port", sampServerInfo.getPort());
-                        wini.store();
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
+                File file = new File(act.getExternalFilesDir(null), "SAMP/settings.ini");
+                try {
+                    Wini wini = new Wini(file);
+                    wini.put("client", "host", HorizonConfig.SERVER_IP);
+                    wini.put("client", "port", HorizonConfig.SERVER_PORT);
+                    wini.store();
+                } catch (IOException e) {
+                    e.printStackTrace();
                 }
 
                 if(new SharedPreferenceCore().getBoolean(getContext(), "MLOADER"))

@@ -21,8 +21,8 @@ public final class HorizonConfig {
     public static final String SERVER_SHORT_NAME = "Horizon RP";
 
     /** Built-in Horizon RP server (added to favourites on first launch). */
-    public static final String SERVER_IP = "142.132.203.47";
-    public static final int SERVER_PORT = 21299;
+    public static final String SERVER_IP = "46.224.77.130";
+    public static final int SERVER_PORT = 8899;
 
     /** Game-data update channel (client_config.json + files/). */
     public static final String UPDATE_BASE_URL = "https://samp-mobile.shop";
@@ -32,6 +32,6 @@ public final class HorizonConfig {
 
     /** Community links (Home screen buttons). */
     public static final String YOUTUBE_URL = "https://bit.ly/x1y2z_yt";
-    public static final String DISCORD_URL = "https://discord.gg/jvKM7HR3Dc";
+    public static final String DISCORD_URL = "https://discord.gg/tGMPx7wNR";
     public static final String WEBSITE_URL = "https://samp-mobile.shop";
 }

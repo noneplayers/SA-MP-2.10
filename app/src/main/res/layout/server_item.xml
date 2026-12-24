@@ -3,7 +3,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/server_item_layout"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/_50sdp">
+    android:layout_height="wrap_content"
+    android:minHeight="76dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp">
 
     <View
         android:id="@+id/view"
@@ -16,8 +19,9 @@
 
     <TextView
         android:id="@+id/textView6"
-        android:layout_width="@dimen/_250sdp"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
         android:fontFamily="@font/montserrat_bold"
         android:gravity="top"
         android:text="Loading..."
@@ -25,15 +29,16 @@
         android:textSize="@dimen/_9sdp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.616"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toEndOf="@+id/password"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.122" />
 
     <TextView
         android:id="@+id/textView16"
-        android:layout_width="@dimen/_200sdp"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
         android:fontFamily="@font/montserrat_bold"
         android:gravity="top|left"
         android:text="Adress: 127.0.0.1"
@@ -41,15 +46,16 @@
         android:textSize="@dimen/_6sdp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.353"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toEndOf="@+id/password"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.415" />
 
     <TextView
         android:id="@+id/textView18"
-        android:layout_width="@dimen/_200sdp"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
         android:fontFamily="@font/montserrat_bold"
         android:gravity="top|left"
         android:text="Mode: None"
@@ -57,15 +63,16 @@
         android:textSize="@dimen/_6sdp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.353"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toEndOf="@+id/password"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.619" />
 
     <TextView
         android:id="@+id/online_text"
-        android:layout_width="@dimen/_200sdp"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
         android:fontFamily="@font/montserrat_bold"
         android:gravity="top|left"
         android:text="0/0"
@@ -73,8 +80,8 @@
         android:textSize="@dimen/_10sdp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.353"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toEndOf="@+id/password"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.95" />
 

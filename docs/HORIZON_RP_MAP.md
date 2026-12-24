@@ -4,7 +4,7 @@
 
 ## ما تم تجهيزه
 
-- **اللانشر بهوية Horizon RP كاملة**: اسم التطبيق، الشعار والأيقونة والأيقونة التكيفية (مصممة لتطابق خلفية لوس سانتوس الحالية في اللانشر)، الخادم الافتراضي `142.132.203.47:21299` باسم Horizon RP، وكل الروابط مركزة في `HorizonConfig.java`.
+- **اللانشر بهوية Horizon RP كاملة**: اسم التطبيق، الشعار والأيقونة والأيقونة التكيفية (مصممة لتطابق خلفية لوس سانتوس الحالية في اللانشر)، الخادم الافتراضي `46.224.77.130:8899` باسم Horizon RP، وكل الروابط مركزة في `HorizonConfig.java`.
 - **خريطة عالم كاملة على الخادم** (`horizon-map/gamemode/horizon_map.inc`): 976 أوبجكت ديناميكي على 18 حي — Downtown, Vinewood, Vespucci, Richman, Rockford, La Mesa, LSIA, Port, Sandy Shores, Mount Chiliad، والمناطق الحصرية Horizon Island / Financial District / Arena / Motorplex / Resort / Metro / Tech Park / Wildlands.
 - مناطق تفاعلية بأسماء الأحياء (`horizon_zones.inc`) تظهر للاعب عند دخول كل حي، وقالب مود جاهز (`horizon_rp.pwn`) وإعدادات خادم نموذجية (`server.cfg.example`).
 
