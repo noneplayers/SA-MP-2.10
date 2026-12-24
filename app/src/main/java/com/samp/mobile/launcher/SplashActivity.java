@@ -158,6 +158,7 @@ public class SplashActivity extends AppCompatActivity {
                         egputype = UpdateActivity.eGPUType.ETC;
                         mGpuType = 2;
                     }
+                    prefs.edit().putInt("HORIZON_GPU_TYPE", mGpuType).apply();
                     Log.e("x1y2z", "GPU name: " + glGetString);
                     Log.e("x1y2z", "GPU type: " + egputype.name());
 

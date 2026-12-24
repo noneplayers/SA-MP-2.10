@@ -232,6 +232,8 @@ public class UpdateActivity extends AppCompatActivity{
                     egputype = eGPUType.ETC;
                     mGpuType = 2;
                 }
+                getSharedPreferences("com.samp.mobile", MODE_PRIVATE).edit()
+                        .putInt("HORIZON_GPU_TYPE", mGpuType).apply();
                 Log.e("x1y2z", "GPU name: " + glGetString);
                 Log.e("x1y2z", "GPU type: " + egputype.name());
 

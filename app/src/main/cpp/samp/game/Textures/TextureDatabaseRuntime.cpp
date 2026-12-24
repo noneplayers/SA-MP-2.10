@@ -4,7 +4,6 @@
 
 #include "TextureDatabaseRuntime.h"
 #include "../vendor/armhook/patch.h"
-#include <GLES2/gl2.h>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -31,7 +30,8 @@ static bool HorizonTexdbPresent(const char *withName) {
 
 // Some devices are classified as ETC by the launcher, but the live cache
 // channel does not publish ETC variants. Verify the complete payload pair
-// before asking libGTASA to load DXT, otherwise retain the engine's choice.
+// before asking libGTASA to load DXT. Do not query GL extensions here: Load()
+// runs during Initialise3D before this thread has a current GL context.
 static bool HorizonTexdbVariantPresent(const char *withName, const char *format) {
     if (!withName || !format || !g_pszStorage) return false;
     const char *extensions[] = {"dat", "tmb"};
@@ -44,18 +44,6 @@ static bool HorizonTexdbVariantPresent(const char *withName, const char *format)
         std::fclose(file);
     }
     return true;
-}
-
-// Keep native DXT/PVR GPUs on their normal path. The fallback is only for
-// devices that have neither extension and would otherwise select ETC.
-static bool HorizonNeedsDxtFallback() {
-    const char *extensions = reinterpret_cast<const char *>(glGetString(GL_EXTENSIONS));
-    if (!extensions) return false;
-    const bool hasDxt = std::strstr(extensions, "GL_EXT_texture_compression_dxt1")
-            || std::strstr(extensions, "GL_EXT_texture_compression_s3tc")
-            || std::strstr(extensions, "GL_AMD_compressed_ATC_texture");
-    const bool hasPvr = std::strstr(extensions, "GL_IMG_texture_compression_pvrtc");
-    return !hasDxt && !hasPvr;
 }
 
 // True when at least one core database (mobile/txd/gta3/gta_int) is present.
@@ -76,7 +64,7 @@ TextureDatabaseRuntime* TextureDatabaseRuntime::Load(const char *withName, bool 
         return nullptr;
     }
     TextureDatabaseFormat loadFormat = forcedFormat;
-    if (forcedFormat == TextureDatabaseFormat::DF_Default && HorizonNeedsDxtFallback()
+    if (forcedFormat == TextureDatabaseFormat::DF_Default
             && !HorizonTexdbVariantPresent(withName, "etc")
             && HorizonTexdbVariantPresent(withName, "dxt")) {
         loadFormat = TextureDatabaseFormat::DF_DXT;

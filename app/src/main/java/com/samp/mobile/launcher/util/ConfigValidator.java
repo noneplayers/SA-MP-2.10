@@ -85,7 +85,7 @@ public final class ConfigValidator {
                     + " size=" + settings.length() + " readable=" + settings.canRead());
         }
         boolean assetsReady = materializeGameAssets(context, root);
-        boolean texdbReady = areTexdbFilesReady(root, 0);
+        boolean texdbReady = areTexdbFilesReady(root, getDetectedGpuType(context));
         boolean valid = settings.isFile() && settings.canRead() && settings.length() > 0L
                 && assetsReady && texdbReady;
         Log.i(TAG, "settings.ini path=" + settings.getAbsolutePath()
@@ -136,13 +136,19 @@ public final class ConfigValidator {
         }
         // The native font init crashes hard (SIGSEGV) when texdb is
         // missing, so "ready to play" must include the texture databases.
-        return areTexdbFilesReady(root, 0);
+        return areTexdbFilesReady(root, getDetectedGpuType(context));
     }
 
     /** True only when every texture database the engine loads exists. */
     public static boolean areTexdbFilesReady(Context context) {
         File root = context.getExternalFilesDir(null);
-        return root != null && areTexdbFilesReady(root, 0);
+        return root != null && areTexdbFilesReady(root, getDetectedGpuType(context));
+    }
+
+    /** GPU type values match UpdateActivity: DXT=1, ETC=2, PVR=3. */
+    private static int getDetectedGpuType(Context context) {
+        return context.getSharedPreferences("com.samp.mobile", Context.MODE_PRIVATE)
+                .getInt("HORIZON_GPU_TYPE", 0);
     }
 
     /** GPU type values match UpdateActivity: DXT=1, ETC=2, PVR=3. */

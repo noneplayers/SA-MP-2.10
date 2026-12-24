@@ -71,9 +71,9 @@ import java.util.concurrent.TimeUnit;
 @Obfuscate
 public class MainActivity extends AppCompatActivity {
 
-    public String[] tabTitles = { "الرئيسية", "السيرفرات", "الإعدادات" };
-    public int[] tabImages = { R.drawable.ic_mainmenu, R.drawable.ic_server, R.drawable.ic_settingsmenu};
-    public int[] tabSelectedImages = { R.drawable.ic_mainmenu_on, R.drawable.ic_serveron, R.drawable.ic_settingsmenu_on};
+    public String[] tabTitles = { "الرئيسية", "الإعدادات" };
+    public int[] tabImages = { R.drawable.ic_mainmenu, R.drawable.ic_settingsmenu};
+    public int[] tabSelectedImages = { R.drawable.ic_mainmenu_on, R.drawable.ic_settingsmenu_on};
 
     public static ArrayList<SAMPServerInfo> mServersList = new ArrayList<>();
     public static ArrayList<SAMPServerInfo> mFavoriteServersList = new ArrayList<>();
@@ -156,9 +156,8 @@ public class MainActivity extends AppCompatActivity {
         ((ImageView)tabLayout.getTabAt(0).getCustomView().findViewById(R.id.imageView2)).setBackgroundResource(tabSelectedImages[0]);
         ((TextView)tabLayout.getTabAt(0).getCustomView().findViewById(R.id.tab_title)).setTextColor(0xFFFF3154);
 
-        // HORIZON RP — LOS SANTOS NEXT GENERATION WORLD is the built-in server for this client.
-        FavoritesInfo.PinServerOnly(this, HorizonConfig.SERVER_IP, HorizonConfig.SERVER_PORT);
-        getFavoriteServersInfo();
+        // The launcher exposes only Home and Settings. The Home button writes
+        // Horizon's fixed host/port and launches the game directly.
     }
 
     public final ArrayList<SAMPServerInfo> getServerList() {
@@ -358,18 +357,14 @@ public class MainActivity extends AppCompatActivity {
         @NonNull
         @Override
         public Fragment getItem(int position) {
-            if(position == 1)
-                return new ServersFragment();
-            else if(position == 0)
+            if(position == 0)
                 return new HomeFragment();
-            else if(position == 2)
-                return new SettingsFragment();
-            return new HomeFragment();
+            return new SettingsFragment();
         }
 
         @Override
         public int getCount() {
-            return 3;
+            return 2;
         }
     }
 
