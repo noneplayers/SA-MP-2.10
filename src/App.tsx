@@ -107,6 +107,7 @@ export default function App() {
         hostname: null,
         gamemode: null,
         language: null,
+        rules: null,
         reason: 'network_error',
         message: 'Could not reach the local status query endpoint.',
       };
@@ -381,22 +382,53 @@ export default function App() {
                     </div>
                   </div>
 
-                  {serverStatus?.reachable && (serverStatus.hostname || serverStatus.gamemode) && (
-                    <div className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2 text-[11px] leading-relaxed text-emerald-100">
-                      <span className="font-semibold text-white">
-                        {serverStatus.hostname ?? serverAddress}
-                      </span>
-                      {serverStatus.gamemode && (
-                        <>
-                          <span className="mx-1.5 text-emerald-300/60">·</span>
-                          <span className="font-mono text-emerald-200">{serverStatus.gamemode}</span>
-                        </>
-                      )}
-                      {serverStatus.language && (
-                        <>
-                          <span className="mx-1.5 text-emerald-300/60">·</span>
-                          <span className="font-mono text-emerald-200/80">{serverStatus.language}</span>
-                        </>
+                  {serverStatus?.reachable && (serverStatus.hostname || serverStatus.gamemode || serverStatus.rules) && (
+                    <div className="mt-4 space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-emerald-100">
+                      <div>
+                        <span className="font-semibold text-white">
+                          {serverStatus.hostname ?? serverAddress}
+                        </span>
+                        {serverStatus.gamemode && (
+                          <>
+                            <span className="mx-1.5 text-emerald-300/60">·</span>
+                            <span className="font-mono text-emerald-200">{serverStatus.gamemode}</span>
+                          </>
+                        )}
+                        {serverStatus.language && (
+                          <>
+                            <span className="mx-1.5 text-emerald-300/60">·</span>
+                            <span className="font-mono text-emerald-200/80">{serverStatus.language}</span>
+                          </>
+                        )}
+                      </div>
+                      {serverStatus.rules && (
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-emerald-500/15 pt-2 font-mono text-[10px] text-emerald-200/90 tabular-nums">
+                          {serverStatus.rules.version && <span>{serverStatus.rules.version}</span>}
+                          {serverStatus.rules.mapname && (
+                            <>
+                              <span aria-hidden="true" className="text-emerald-400/50">·</span>
+                              <span>{serverStatus.rules.mapname}</span>
+                            </>
+                          )}
+                          {serverStatus.rules.allowed_clients && (
+                            <>
+                              <span aria-hidden="true" className="text-emerald-400/50">·</span>
+                              <span>{serverStatus.rules.allowed_clients}</span>
+                            </>
+                          )}
+                          {serverStatus.rules.worldtime && (
+                            <>
+                              <span aria-hidden="true" className="text-emerald-400/50">·</span>
+                              <span>{serverStatus.rules.worldtime}</span>
+                            </>
+                          )}
+                          {serverStatus.rules.lagcomp && (
+                            <>
+                              <span aria-hidden="true" className="text-emerald-400/50">·</span>
+                              <span>lagcomp: {serverStatus.rules.lagcomp}</span>
+                            </>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}

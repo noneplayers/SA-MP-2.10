@@ -37,6 +37,7 @@ export interface ServerQueryStatus {
   hostname: string | null;
   gamemode: string | null;
   language: string | null;
+  rules: Record<string, string> | null;
   reason: 'online' | 'timeout' | 'network_error' | 'invalid_response';
   message: string;
 }

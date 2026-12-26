@@ -26,6 +26,7 @@ interface SampQueryResult {
   hostname: string | null;
   gamemode: string | null;
   language: string | null;
+  rules: Record<string, string> | null;
   reason: 'online' | 'timeout' | 'network_error' | 'invalid_response';
   message: string;
 }
@@ -76,6 +77,7 @@ function parseSampInfoResponse(msg: Buffer, host: string, port: number, pingMs: 
       hostname: null,
       gamemode: null,
       language: null,
+      rules: null,
       reason: 'invalid_response',
       message: 'Received an unexpected packet format from the endpoint.',
     };
@@ -115,8 +117,62 @@ function parseSampInfoResponse(msg: Buffer, host: string, port: number, pingMs: 
     hostname,
     gamemode,
     language,
+    rules: null,
     reason: 'online',
     message: 'Server responded to SA-MP UDP query.',
+  };
+}
+
+function parseSampRulesResponse(msg: Buffer): Record<string, string> | null {
+  if (msg.length < 13 || msg.toString('ascii', 0, 4) !== 'SAMP' || msg.toString('ascii', 10, 11) !== 'r') {
+    return null;
+  }
+  let offset = 11;
+  const ruleCount = msg.readUInt16LE(offset);
+  offset += 2;
+  const rules: Record<string, string> = {};
+
+  for (let i = 0; i < ruleCount && offset < msg.length; i += 1) {
+    const keyLen = msg.readUInt8(offset);
+    offset += 1;
+    if (offset + keyLen > msg.length) break;
+    const key = msg.subarray(offset, offset + keyLen).toString('utf8');
+    offset += keyLen;
+
+    if (offset >= msg.length) break;
+    const valLen = msg.readUInt8(offset);
+    offset += 1;
+    if (offset + valLen > msg.length) break;
+    const val = msg.subarray(offset, offset + valLen).toString('utf8');
+    offset += valLen;
+
+    rules[key] = val;
+  }
+
+  return Object.keys(rules).length > 0 ? rules : null;
+}
+
+function makeUnreachableResult(
+  host: string,
+  port: number,
+  reason: SampQueryResult['reason'],
+  message: string,
+): SampQueryResult {
+  return {
+    reachable: false,
+    host,
+    port,
+    checkedAt: new Date().toISOString(),
+    pingMs: null,
+    passwordProtected: null,
+    players: null,
+    maxPlayers: null,
+    hostname: null,
+    gamemode: null,
+    language: null,
+    rules: null,
+    reason,
+    message,
   };
 }
 
@@ -126,6 +182,8 @@ function querySampServer(host: string, port: number): Promise<SampQueryResult> {
     let settled = false;
     let socket: dgram.Socket | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let infoResult: SampQueryResult | null = null;
+    let rulesResult: Record<string, string> | null = null;
 
     const finish = (result: SampQueryResult) => {
       if (settled) return;
@@ -144,84 +202,69 @@ function querySampServer(host: string, port: number): Promise<SampQueryResult> {
     try {
       socket = dgram.createSocket('udp4');
     } catch {
-      finish({
-        reachable: false,
-        host,
-        port,
-        checkedAt: new Date().toISOString(),
-        pingMs: null,
-        passwordProtected: null,
-        players: null,
-        maxPlayers: null,
-        hostname: null,
-        gamemode: null,
-        language: null,
-        reason: 'network_error',
-        message: 'UDP sockets are unavailable in this runtime environment.',
-      });
+      finish(
+        makeUnreachableResult(
+          host,
+          port,
+          'network_error',
+          'UDP sockets are unavailable in this runtime environment.',
+        ),
+      );
       return;
     }
 
     timer = setTimeout(() => {
-      finish({
-        reachable: false,
-        host,
-        port,
-        checkedAt: new Date().toISOString(),
-        pingMs: null,
-        passwordProtected: null,
-        players: null,
-        maxPlayers: null,
-        hostname: null,
-        gamemode: null,
-        language: null,
-        reason: 'timeout',
-        message: 'No UDP response received. The server may be offline or outbound UDP may be restricted by the hosting sandbox.',
-      });
+      if (infoResult) {
+        finish({ ...infoResult, rules: rulesResult });
+        return;
+      }
+      finish(
+        makeUnreachableResult(
+          host,
+          port,
+          'timeout',
+          'No UDP response received. The server may be offline or outbound UDP may be restricted by the hosting sandbox.',
+        ),
+      );
     }, QUERY_TIMEOUT_MS);
 
     socket.on('error', (err) => {
-      finish({
-        reachable: false,
-        host,
-        port,
-        checkedAt: new Date().toISOString(),
-        pingMs: null,
-        passwordProtected: null,
-        players: null,
-        maxPlayers: null,
-        hostname: null,
-        gamemode: null,
-        language: null,
-        reason: 'network_error',
-        message: `UDP query failed: ${err.message}`,
-      });
+      finish(makeUnreachableResult(host, port, 'network_error', `UDP query failed: ${err.message}`));
     });
 
     socket.on('message', (msg) => {
-      const pingMs = Math.max(1, Date.now() - startedAt);
-      finish(parseSampInfoResponse(msg, host, port, pingMs));
+      if (msg.length < 11) return;
+      const opcode = msg.toString('ascii', 10, 11);
+      if (opcode === 'i' && !infoResult) {
+        const pingMs = Math.max(1, Date.now() - startedAt);
+        infoResult = parseSampInfoResponse(msg, host, port, pingMs);
+      } else if (opcode === 'r' && !rulesResult) {
+        rulesResult = parseSampRulesResponse(msg);
+      }
+
+      if (infoResult && (rulesResult || !infoResult.reachable)) {
+        finish({ ...infoResult, rules: rulesResult });
+      }
     });
 
-    const packet = buildSampQueryPacket(host, port, 'i');
-    socket.send(packet, port, host, (err) => {
+    const infoPacket = buildSampQueryPacket(host, port, 'i');
+    const rulesPacket = buildSampQueryPacket(host, port, 'r');
+
+    socket.send(infoPacket, port, host, (err) => {
       if (err) {
-        finish({
-          reachable: false,
-          host,
-          port,
-          checkedAt: new Date().toISOString(),
-          pingMs: null,
-          passwordProtected: null,
-          players: null,
-          maxPlayers: null,
-          hostname: null,
-          gamemode: null,
-          language: null,
-          reason: 'network_error',
-          message: `Failed to send UDP packet: ${err.message}`,
-        });
+        finish(
+          makeUnreachableResult(
+            host,
+            port,
+            'network_error',
+            `Failed to send UDP packet: ${err.message}`,
+          ),
+        );
+        return;
       }
+      socket?.send(rulesPacket, port, host, () => {
+        // Optional rules packet; ignore send errors if info succeeded
+      });
     });
   });
 }
@@ -240,21 +283,16 @@ async function startServer() {
     const rawPort = typeof req.query.port === 'string' && req.query.port.trim() ? Number(req.query.port) : DEFAULT_PORT;
 
     if (!isValidPublicIpv4(rawHost) || !Number.isInteger(rawPort) || rawPort < 1024 || rawPort > 65535) {
-      res.status(400).json({
-        reachable: false,
-        host: rawHost,
-        port: Number.isFinite(rawPort) ? rawPort : DEFAULT_PORT,
-        checkedAt: new Date().toISOString(),
-        pingMs: null,
-        passwordProtected: null,
-        players: null,
-        maxPlayers: null,
-        hostname: null,
-        gamemode: null,
-        language: null,
-        reason: 'network_error',
-        message: 'Invalid public IPv4 address or port (allowed range: 1024–65535).',
-      } satisfies SampQueryResult);
+      res
+        .status(400)
+        .json(
+          makeUnreachableResult(
+            rawHost,
+            Number.isFinite(rawPort) ? rawPort : DEFAULT_PORT,
+            'network_error',
+            'Invalid public IPv4 address or port (allowed range: 1024–65535).',
+          ),
+        );
       return;
     }
 
