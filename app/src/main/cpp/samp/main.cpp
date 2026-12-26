@@ -255,7 +255,10 @@ void DoInitStuff()
 	{
 		//ReadSettingFile();
 
-		pNetGame = new CNetGame("94.23.168.153", 2305, pSettings->Get().szNickName, pSettings->Get().szPassword);
+		// Connect to the server from settings.ini (defaults: Horizon RP).
+		// This used to be a hard-coded test address, so the configured
+		// server was never contacted ("The server didn't respond").
+		pNetGame = new CNetGame(pSettings->Get().szHost, pSettings->Get().iPort, pSettings->Get().szNickName, pSettings->Get().szPassword);
 		bNetworkInited = true;
 
         FLog("DoInitStuff end");
