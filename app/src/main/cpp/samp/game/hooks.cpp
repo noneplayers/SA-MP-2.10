@@ -1416,6 +1416,38 @@ stFile* NvFOpen(const char* r0, const char* r1, int r2, int r3)
 
     FILE *f  = fopen(path, "rb");
 
+    // Horizon RP (logcat 2026-12-26 12:08, TECNO CK8n): the cache channel ships
+    // each texture database in ONE format only (mobile/txd/gta3/gta_int/samp as
+    // .dxt, player/playerhi/menu as .pvr), while the engine name patches in
+    // InstallUrezHooks make it ask for <db>.dxt.* everywhere. player.dxt.tmb
+    // does not exist -> LoadThumbs fails -> TextureDatabaseRuntime::SortEntries
+    // dereferences unloaded offsets -> SIGSEGV. When a texdb file is missing in
+    // the requested format, open the same database file in the format that is
+    // actually on disk instead of failing.
+    if (!f && strstr(path, "/texdb/"))
+    {
+        static const char *kFormats[] = {".dxt.", ".pvr.", ".etc."};
+        for (const char *wanted : kFormats)
+        {
+            char *infix = strstr(path, wanted);
+            if (!infix) continue;
+
+            for (const char *available : kFormats)
+            {
+                if (available == wanted) continue;
+                memcpy(infix, available, 5);
+                f = fopen(path, "rb");
+                if (f)
+                {
+                    FLog("NVFOpen hook | texdb fallback: %s", path);
+                    break;
+                }
+            }
+            if (!f) memcpy(infix, wanted, 5);
+            break;
+        }
+    }
+
     if(f)
     {
         st->isFileExist = true;
