@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowUpRight, CheckCircle2, GitBranch, Terminal } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, CheckCircle2, Download, GitBranch, Terminal } from 'lucide-react';
 import { RP_SYSTEM_MODULES, TECHNICAL_AUDIT } from '../data/horizonData.ts';
 import { CLIENT_VERSIONS, UPSTREAM_REPO } from '../data/repoData.ts';
 import type { Language, TechnicalItem } from '../types/launcher.ts';
@@ -41,15 +41,26 @@ export function BlueprintView({ language }: BlueprintViewProps) {
 
   return (
     <div className="space-y-12 animate-fade-rise">
-      <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          {isAr ? 'التقرير التقني وحالة المستودع' : 'Technical Report & Repository'}
-        </h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-400">
-          {isAr
-            ? 'ملخص صريح ودقيق لما تم تنفيذه فعلياً داخل هذا المشروع وما يتطلب جلب فروع GTA-2.10 / GTA-2.11 أو ملفات سيرفر SA-MP / open.mp وMySQL.'
-            : 'An accurate summary of what is implemented inside this project and what requires the GTA-2.10 / GTA-2.11 native branches or the SA-MP / open.mp MySQL server backend.'}
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            {isAr ? 'التقرير التقني وحالة المستودع' : 'Technical Report & Repository'}
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-400">
+            {isAr
+              ? 'ملخص صريح ودقيق لما تم تنفيذه فعلياً داخل هذا المشروع وما يتطلب جلب فروع GTA-2.10 / GTA-2.11 أو ملفات سيرفر SA-MP / open.mp وMySQL.'
+              : 'An accurate summary of what is implemented inside this project and what requires the GTA-2.10 / GTA-2.11 native branches or the SA-MP / open.mp MySQL server backend.'}
+          </p>
+        </div>
+
+        <a
+          href="/api/download-project"
+          download="horizon-rp-launcher.zip"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-sky-400 whitespace-nowrap"
+        >
+          <Download className="h-4 w-4" />
+          <span>{isAr ? 'تنزيل المشروع ZIP' : 'Download Project ZIP'}</span>
+        </a>
       </div>
 
       {/* Audit table */}

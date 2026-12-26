@@ -201,6 +201,15 @@ export function ProfileView({ language, settings, onUpdateSettings }: ProfileVie
               <Download className="h-3.5 w-3.5" />
               <span>HORIZON_RP_CONFIG.json</span>
             </button>
+
+            <a
+              href="/api/download-project"
+              download="horizon-rp-launcher.zip"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-sky-400"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{isAr ? 'المشروع كامل ZIP' : 'Full Project ZIP'}</span>
+            </a>
           </div>
         </div>
       </div>

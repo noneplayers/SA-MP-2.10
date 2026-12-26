@@ -1,4 +1,7 @@
+import { execFile } from 'node:child_process';
 import dgram from 'node:dgram';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
@@ -257,6 +260,37 @@ async function startServer() {
 
     const result = await querySampServer(rawHost, rawPort);
     res.json(result);
+  });
+
+  app.get('/api/download-project', (_req: Request, res: Response) => {
+    const tmpZipPath = path.join(os.tmpdir(), `horizon-rp-launcher-${Date.now()}.zip`);
+    const pythonScript = [
+      'import os, sys, zipfile',
+      'root, out_path = sys.argv[1], sys.argv[2]',
+      'skip_dirs = {"node_modules", "dist", "build", ".git", ".vscode", ".idea"}',
+      'skip_files = {"bun.lock", "bun.lockb", "yarn.lock", "pnpm-lock.yaml", ".DS_Store"}',
+      'with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zf:',
+      '    for dirpath, dirnames, filenames in os.walk(root):',
+      '        dirnames[:] = [d for d in dirnames if d not in skip_dirs]',
+      '        for name in filenames:',
+      '            if name in skip_files or name.startswith(".env") or name.endswith(".log"):',
+      '                continue',
+      '            full = os.path.join(dirpath, name)',
+      '            rel = os.path.relpath(full, root)',
+      '            zf.write(full, arcname=os.path.join("horizon-rp-launcher", rel))',
+    ].join('\n');
+
+    execFile('python3', ['-c', pythonScript, __dirname, tmpZipPath], (err) => {
+      if (err) {
+        fs.unlink(tmpZipPath, () => {});
+        res.status(500).json({ error: 'Failed to package project archive.' });
+        return;
+      }
+
+      res.download(tmpZipPath, 'horizon-rp-launcher.zip', () => {
+        fs.unlink(tmpZipPath, () => {});
+      });
+    });
   });
 
   const isProd = process.env.NODE_ENV === 'production';
