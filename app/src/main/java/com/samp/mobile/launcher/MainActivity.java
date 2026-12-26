@@ -2,6 +2,7 @@ package com.samp.mobile.launcher;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -13,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -34,9 +36,11 @@ import com.android.volley.toolbox.Volley;
 import com.google.android.material.tabs.TabLayout;
 import com.joom.paranoid.Obfuscate;
 import com.samp.mobile.R;
+import com.samp.mobile.game.SAMP;
 import com.samp.mobile.launcher.adapters.FavouriteServerAdapter;
 import com.samp.mobile.launcher.adapters.ServerAdapter;
 import com.samp.mobile.launcher.config.Config;
+import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.data.FavoritesInfo;
 import com.samp.mobile.launcher.fragments.HomeFragment;
 import com.samp.mobile.launcher.fragments.ServerPagesItemFragment;
@@ -52,6 +56,7 @@ import com.samp.mobile.launcher.util.ViewPagerWithoutSwipe;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.ini4j.Wini;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -66,9 +71,9 @@ import java.util.concurrent.TimeUnit;
 @Obfuscate
 public class MainActivity extends AppCompatActivity {
 
-    public String[] tabTitles = { "Servers", "Info", "Settings" };
-    public int[] tabImages = { R.drawable.ic_mainmenu, R.drawable.ic_server, R.drawable.ic_settingsmenu};
-    public int[] tabSelectedImages = { R.drawable.ic_mainmenu_on, R.drawable.ic_serveron, R.drawable.ic_settingsmenu_on};
+    public String[] tabTitles = { "الرئيسية", "الإعدادات" };
+    public int[] tabImages = { R.drawable.ic_mainmenu, R.drawable.ic_settingsmenu};
+    public int[] tabSelectedImages = { R.drawable.ic_mainmenu_on, R.drawable.ic_settingsmenu_on};
 
     public static ArrayList<SAMPServerInfo> mServersList = new ArrayList<>();
     public static ArrayList<SAMPServerInfo> mFavoriteServersList = new ArrayList<>();
@@ -120,6 +125,8 @@ public class MainActivity extends AppCompatActivity {
 
             ImageView image = inflate.findViewById(R.id.imageView2);
             image.setBackgroundResource(tabImages[i]);
+            TextView label = inflate.findViewById(R.id.tab_title);
+            label.setText(tabTitles[i]);
 
             Objects.requireNonNull(tabLayout.getTabAt(i)).setCustomView(inflate);
 
@@ -130,11 +137,13 @@ public class MainActivity extends AppCompatActivity {
                     getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
                     pa.setCurrentItem(tab.getPosition(), true);
                     ((ImageView)tab.getCustomView().findViewById(R.id.imageView2)).setBackgroundResource(tabSelectedImages[tab.getPosition()]);
+                    ((TextView)tab.getCustomView().findViewById(R.id.tab_title)).setTextColor(0xFFFF3154);
                 }
 
                 @Override
                 public void onTabUnselected(TabLayout.Tab tab) {
                     ((ImageView)tab.getCustomView().findViewById(R.id.imageView2)).setBackgroundResource(tabImages[tab.getPosition()]);
+                    ((TextView)tab.getCustomView().findViewById(R.id.tab_title)).setTextColor(0xFFAAA9A9);
                 }
 
                 @Override
@@ -145,13 +154,43 @@ public class MainActivity extends AppCompatActivity {
 
         }
         ((ImageView)tabLayout.getTabAt(0).getCustomView().findViewById(R.id.imageView2)).setBackgroundResource(tabSelectedImages[0]);
+        ((TextView)tabLayout.getTabAt(0).getCustomView().findViewById(R.id.tab_title)).setTextColor(0xFFFF3154);
 
-        getServersInfo();
-        getFavoriteServersInfo();
+        // The launcher exposes only Home and Settings. The Home button writes
+        // Horizon's fixed host/port and launches the game directly.
     }
 
     public final ArrayList<SAMPServerInfo> getServerList() {
         return mServersList;
+    }
+
+    /** Opens only the fixed Horizon server; incomplete files return to the updater flow. */
+    public void connectToHorizonServer() {
+        if (!ConfigValidator.validateConfigFiles(this) || !ConfigValidator.areGameFilesReady(this)) {
+            Toast.makeText(this, R.string.game_files_missing, Toast.LENGTH_LONG).show();
+            Intent updater = new Intent(this, SplashActivity.class);
+            updater.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(updater);
+            finish();
+            return;
+        }
+
+        File settings = new File(getExternalFilesDir(null), "SAMP/settings.ini");
+        try {
+            File parent = settings.getParentFile();
+            if (parent != null && !parent.exists()) parent.mkdirs();
+            Wini ini = new Wini(settings);
+            ini.put("client", "host", HorizonConfig.SERVER_IP);
+            ini.put("client", "port", HorizonConfig.SERVER_PORT);
+            ini.store();
+        } catch (IOException e) {
+            Log.e("HorizonRP", "Could not save fixed Horizon server settings", e);
+            Toast.makeText(this, "تعذّر تجهيز الاتصال بالسيرفر.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        startActivity(new Intent(this, SAMP.class));
+        finish();
     }
 
     public final ArrayList<SAMPServerInfo> getFavoriteServerList() {
@@ -162,7 +201,7 @@ public class MainActivity extends AppCompatActivity {
     public boolean getServersInfo()
     {
         final boolean[] z = {false};
-        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest("https://samp-mobile.shop/hosted.json", new Response.Listener<String>() {
+        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest(HorizonConfig.HOSTED_SERVERS_URL, new Response.Listener<String>() {
 
             @Override
             public void onResponse(String response) {
@@ -184,18 +223,14 @@ public class MainActivity extends AppCompatActivity {
                         getServerList().add(sAMPServerInfo);
                     }
                 } catch (JSONException e) {
-                    throw new RuntimeException(e);
+                    // Horizon RP: hosted.json is an optional community list.
+                    // Never crash the launcher if it is missing/malformed;
+                    // the built-in Horizon server stays in favourites.
+                    Log.e("HorizonRP", "hosted servers parse failed: " + e.getMessage());
                 }
 
                 for (Fragment fragment : getSupportFragmentManager().getFragments()) {
                     if (fragment instanceof ServersFragment) {
-                        while (!fragment.isAdded()) {
-                            try {
-                                Thread.sleep(1000);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                            }
-                        }
                         if(fragment.isAdded()) {
                             for (Fragment fragment2 : fragment.getChildFragmentManager().getFragments()) {
                                 if ((fragment2 instanceof ServerPagesItemFragment) && ((ServerPagesItemFragment) fragment2).getPage() == 1 && fragment2.getView() != null) {
@@ -212,8 +247,14 @@ public class MainActivity extends AppCompatActivity {
         }, new Response.ErrorListener() {
             @Override
             public void onErrorResponse(VolleyError error) {
-                Log.d("x1y2z", "error " + error.toString());
-                getServersInfo();
+                Log.e("HorizonRP", "hosted servers request failed: " + error);
+                if (retryAttempt < 3) {
+                    retryAttempt++;
+                    getServersInfo();
+                } else {
+                    // Give up quietly: favourites (incl. Horizon RP) still work offline.
+                    Log.w("HorizonRP", "giving up hosted list after " + retryAttempt + " retries");
+                }
                 z[0] = false;
             }
         }));
@@ -225,7 +266,10 @@ public class MainActivity extends AppCompatActivity {
     {
         for(int i = 0; i< FavoritesInfo.getServerList(this).size(); i++)
         {
-            SAMPServerInfo serverInfo = new SAMPServerInfo(i, i, "Loading...", FavoritesInfo.getServerList(this).get(i).ip, FavoritesInfo.getServerList(this).get(i).port, 0, 0, 0, 0, 0, "English");
+            String favoriteIp = FavoritesInfo.getServerList(this).get(i).ip;
+            int favoritePort = FavoritesInfo.getServerList(this).get(i).port;
+            String favoriteName = (HorizonConfig.SERVER_IP.equals(favoriteIp) && favoritePort == HorizonConfig.SERVER_PORT) ? HorizonConfig.SERVER_SHORT_NAME : "Loading...";
+            SAMPServerInfo serverInfo = new SAMPServerInfo(i, i, favoriteName, favoriteIp, favoritePort, 0, 0, 0, 0, 0, "Arabic");
             serverInfo.setFavorite(true);
             serverInfo.setQueried(false);
             getFavoriteServerList().add(serverInfo);
@@ -242,14 +286,16 @@ public class MainActivity extends AppCompatActivity {
                 if(!getFavoriteServerList().get(intValue).getQueried()) {
                     SampQueryAPI sampQuery = new SampQueryAPI(getFavoriteServerList().get(intValue).getAddress(), getFavoriteServerList().get(intValue).getPort());
                     if (!sampQuery.mo7166d()) {
+                        sampQuery.close();
                         return null;
                     }
                     String[] info = sampQuery.mo7164b();
-                    getFavoriteServerList().set(intValue, new SAMPServerInfo(intValue, intValue, info[3], getFavoriteServerList().get(intValue).getAddress(), getFavoriteServerList().get(intValue).getPort(), Integer.parseInt(info[1]), Integer.parseInt(info[2]), Integer.parseInt(info[0]), 0, 0, info[5]));
-                    DatagramSocket datagramSocket = sampQuery.f7277a;
-                    if (datagramSocket != null) {
-                        datagramSocket.close();
+                    if (info == null || info.length < 6 || info[3] == null) {
+                        sampQuery.close();
+                        return null;
                     }
+                    getFavoriteServerList().set(intValue, new SAMPServerInfo(intValue, intValue, info[3], getFavoriteServerList().get(intValue).getAddress(), getFavoriteServerList().get(intValue).getPort(), Integer.parseInt(info[1]), Integer.parseInt(info[2]), Integer.parseInt(info[0]), 0, 0, info[5]));
+                    sampQuery.close();
                     getFavoriteServerList().get(intValue).setQueried(true);
 
                     refreshFavoriteServers();
@@ -269,13 +315,6 @@ public class MainActivity extends AppCompatActivity {
     {
         for (Fragment fragment : getSupportFragmentManager().getFragments()) {
             if (fragment instanceof ServersFragment) {
-                while (!fragment.isAdded()) {
-                    try {
-                        Thread.sleep(1000);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                }
                 if(fragment.isAdded()) {
                     for (Fragment fragment2 : fragment.getChildFragmentManager().getFragments()) {
                         if ((fragment2 instanceof ServerPagesItemFragment) && ((ServerPagesItemFragment) fragment2).getPage() == 0 && fragment2 != null) {
@@ -318,18 +357,14 @@ public class MainActivity extends AppCompatActivity {
         @NonNull
         @Override
         public Fragment getItem(int position) {
-            if(position == 1)
-                return new ServersFragment();
-            else if(position == 0)
+            if(position == 0)
                 return new HomeFragment();
-            else if(position == 2)
-                return new SettingsFragment();
-            return new HomeFragment();
+            return new SettingsFragment();
         }
 
         @Override
         public int getCount() {
-            return 3;
+            return 2;
         }
     }
 

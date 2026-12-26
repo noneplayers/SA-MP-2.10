@@ -169,6 +169,18 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
     @Override
     public void onCreate(Bundle savedInstanceState) {
         Log.i(TAG, "**** onCreate");
+        // Horizon RP texdb guard: GTASA.onCreate (called via super below)
+        // already blocks the native engine when texdb is missing and
+        // redirects to MainActivity. If we somehow still get here with an
+        // incomplete cache, skip initializeSAMP() so no native SAMP code
+        // runs on top of a blocked engine. super.onCreate must still run
+        // (SuperNotCalledException otherwise), which it does unconditionally.
+        boolean texdbOk = false;
+        try {
+            texdbOk = com.samp.mobile.launcher.util.ConfigValidator.areTexdbFilesReady(this);
+        } catch (Exception e) {
+            Log.e(TAG, "texdb check failed; skipping initializeSAMP", e);
+        }
         super.onCreate(savedInstanceState);
 
         //if(!SignatureChecker.isSignatureValid(this, getPackageName()))
@@ -189,10 +201,14 @@ public class SAMP extends GTASA implements CustomKeyboard.InputListener, HeightP
 
         instance = this;
 
-        try {
-            initializeSAMP();
-        } catch (UnsatisfiedLinkError e5) {
-            Log.e(TAG, e5.getMessage());
+        if (texdbOk && !horizonEngineBlocked) {
+            try {
+                initializeSAMP();
+            } catch (UnsatisfiedLinkError e5) {
+                Log.e(TAG, e5.getMessage());
+            }
+        } else {
+            Log.w(TAG, "texdb incomplete or engine blocked; initializeSAMP skipped (launcher will download cache)");
         }
 
     }

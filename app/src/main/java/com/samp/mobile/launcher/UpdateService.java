@@ -24,6 +24,7 @@ import com.downloader.PRDownloader;
 import com.downloader.PRDownloaderConfig;
 import com.downloader.Progress;
 import com.joom.paranoid.Obfuscate;
+import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.data.FilesData;
 import com.samp.mobile.launcher.util.Util;
 
@@ -51,6 +52,7 @@ public class UpdateService extends Service {
     public UpdateActivity.UpdateStatus mUpdateStatus = UpdateActivity.UpdateStatus.Undefined;
 
     public boolean mDownloadingStatus = false;
+    private int mDownloadGameRetries = 0;
 
     public long mUpdateGameDataSize = 0;
     public long mUpdateGameDataSizeUpdated = 0;
@@ -89,10 +91,13 @@ public class UpdateService extends Service {
             Message obtain = null;
             Messenger messenger = null;
             if (msg.what == 0) {
+                Log.d("x1y2z", "UpdateService received checkUpdate (what=0)");
                 mGpuType = msg.getData().getInt("gputype");
                 if(mGpuType == 0)
                 {
                     Log.e("x1y2z", "GPU not found");
+                    mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    notifyGameStatus();
                     return;
                 }
                 startUpdating();
@@ -106,26 +111,33 @@ public class UpdateService extends Service {
                 UpdateService updateService = UpdateService.this;
                 obtain.replyTo = updateService.mMessenger;
                 messenger = updateService.mActivityMessenger;
-                try {
-                    messenger.send(obtain);
-                } catch (RemoteException e5) {
-                    e5.printStackTrace();
+                if (messenger != null) {
+                    try {
+                        messenger.send(obtain);
+                    } catch (RemoteException e5) {
+                        e5.printStackTrace();
+                    }
                 }
             } else if (msg.what == 5) {
                 obtain = Message.obtain(mInHandler, 5);
                 obtain.getData().putString("status", mGameStatus.name());
                 obtain.replyTo = mMessenger;
-                try {
-                    mActivityMessenger.send(obtain);
-                } catch (RemoteException e5) {
-                    e5.printStackTrace();
+                if (mActivityMessenger != null) {
+                    try {
+                        mActivityMessenger.send(obtain);
+                    } catch (RemoteException e5) {
+                        e5.printStackTrace();
+                    }
                 }
 
             } else if (msg.what == 7) {
+                Log.d("x1y2z", "UpdateService received checkUpdate (what=7, from UpdateActivity)");
                 mGpuType = msg.getData().getInt("gputype");
                 if(mGpuType == 0)
                 {
                     Log.e("x1y2z", "GPU not found");
+                    mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    notifyGameStatus();
                     return;
                 }
                 startUpdating();
@@ -134,10 +146,24 @@ public class UpdateService extends Service {
         }
     }
 
+    private void notifyGameStatus() {
+        if (mActivityMessenger == null) {
+            return;
+        }
+        Message obtain = Message.obtain(mInHandler, 5);
+        obtain.getData().putString("status", mGameStatus.name());
+        obtain.replyTo = mMessenger;
+        try {
+            mActivityMessenger.send(obtain);
+        } catch (RemoteException e5) {
+            e5.printStackTrace();
+        }
+    }
+
     void startUpdating()
     {
         setUpdateStatus(UpdateActivity.UpdateStatus.CheckUpdate);
-        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest("https://samp-mobile.shop/client_config.json", new Response.Listener<String>() {
+        Volley.newRequestQueue(getApplicationContext()).add(new StringRequest(HorizonConfig.CLIENT_CONFIG_URL, new Response.Listener<String>() {
             @Override
             public void onResponse(String response) {
                 try {
@@ -151,9 +177,23 @@ public class UpdateService extends Service {
 
                     String string = jSONObject.getString("url_cache_files");
 
-                    getFilesInfo(string);
+                    // Horizon RP (logcat 2026-12-23 16:04): getFilesInfo used
+                    // to busy-wait forever on the static Util.responseFilesInt
+                    // (stale value from a previous run -> empty JSON -> the
+                    // catch below only printed a stack trace and Splash stayed
+                    // on CheckUpdate forever). It now always returns a result
+                    // and this catch always notifies the activity.
+                    boolean filesOk = true;
+                    try {
+                        filesOk = getFilesInfo(string);
+                    } catch (Exception e) {
+                        Log.e("x1y2z", "getFilesInfo failed", e);
+                        filesOk = false;
+                    }
 
-                    if (!isGameUpdateExists()) {
+                    if (!filesOk) {
+                        mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    } else if (!isGameUpdateExists()) {
                         if (mUpdateFiles.isEmpty()) {
                             mGameStatus = UpdateActivity.GameStatus.Updated;
                         }
@@ -168,7 +208,12 @@ public class UpdateService extends Service {
                     setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
 
                 } catch (JSONException e) {
-                    e.printStackTrace();
+                    Log.e("x1y2z", "client_config parse failed; notifying activity", e);
+                    mGameStatus = UpdateActivity.GameStatus.Unknown;
+                    try {
+                        setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
+                    } catch (Exception ignored) {
+                    }
                 }
             }
         }, new Response.ErrorListener() {
@@ -192,7 +237,13 @@ public class UpdateService extends Service {
         }));
     }
 
-    public void getFilesInfo(String response) throws JSONException {
+    /** Returns true when files.json was fetched and parsed. Never hangs. */
+    public boolean getFilesInfo(String response) throws JSONException {
+        // Reset the static handshake: a leftover value from a previous
+        // process/service run made this return instantly with empty/stale
+        // JSON (the 16:04 stuck-splash bug).
+        Util.responseFiles = "";
+        Util.responseFilesInt = 0;
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -202,6 +253,8 @@ public class UpdateService extends Service {
                 try {
                     URL url = new URL(response);
                     connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(30000);
                     connection.connect();
 
 
@@ -231,9 +284,16 @@ public class UpdateService extends Service {
             }
         }).start();
         int i5;
+        long deadline = System.currentTimeMillis() + 35000L;
         while (true) {
             i5 = Util.responseFilesInt;
             if (i5 != 0) {
+                break;
+            }
+            if (System.currentTimeMillis() > deadline) {
+                Log.e("x1y2z", "getFilesInfo timed out waiting for files.json");
+                Util.responseFilesInt = 2;
+                i5 = 2;
                 break;
             }
             try {
@@ -243,7 +303,7 @@ public class UpdateService extends Service {
             }
         }
 
-        if(i5 == 2) return;
+        if(i5 == 2) return false;
 
         Log.d("x1y2z", "Info: " + Util.responseFiles);
         JSONObject jsonObject = new JSONObject(Util.responseFiles);
@@ -258,12 +318,47 @@ public class UpdateService extends Service {
                             String str = getExternalFilesDir(null) + "/";
                             File file = new File(str + fileData.getPath());
                             if (!file.exists() || file.length() != fileData.getSize()) {
-                                if(!fileData.getPath().contains("player") && !fileData.getPath().contains("playerhi") && !fileData.getPath().contains("menu") && !fileData.getPath().contains("samp")) {
-                                    if ((fileData.getPath().contains(".dxt.") && mGpuType != 1))
+                                // Horizon RP texdb download fix (logcat 2026-12-23):
+                                // the native engine crashed in CFont::Initialise
+                                // because texdb/ was never downloaded. Root cause:
+                                // SAMP was a LAUNCHER activity, so this service
+                                // often never ran before play. That entry point is
+                                // fixed in AndroidManifest; here we make sure the
+                                // download itself is complete and GPU-correct:
+                                //  - player/playerhi/menu are loaded by the engine
+                                //    with forced DF_PVR format, so their .pvr.
+                                //    payloads are MANDATORY on every GPU (the old
+                                //    exemption for these names was correct for
+                                //    that reason and is preserved).
+                                //  - mobile/txd/gta3/gta_int/samp use DF_Default:
+                                //    download only the variant matching the
+                                //    detected GPU (DXT=1 Adreno, ETC=2, PVR=3).
+                                //    Format-independent files (.txt/.img/.toc/.tmb
+                                //    without an infix) always pass, so every
+                                //    descriptor the ConfigValidator gate checks
+                                //    is guaranteed to be fetched.
+                                String path = fileData.getPath();
+                                boolean forcedPvrDb = path.contains("/player/")
+                                        || path.contains("/playerhi/")
+                                        || path.contains("/menu/");
+                                if (!forcedPvrDb) {
+                                    // ETC fallback (Mali/TECNO CK8n, logcat 16:04):
+                                    // the live channel publishes ZERO .etc.
+                                    // payloads (only .dxt. and .pvr.), so an ETC
+                                    // device could never complete DF_Default
+                                    // texdb. The native InstallUrezHooks patch
+                                    // already rewrites the engine's .pvr names
+                                    // to .dxt, so for ETC we download the .dxt.
+                                    // set: the full file set lands on disk, the
+                                    // texdb gate passes, and any texture the
+                                    // Mali GLES driver rejects fails soft
+                                    // (missing texture) instead of the launcher
+                                    // hanging forever with no cache at all.
+                                    if (path.contains(".dxt.") && mGpuType != 1 && mGpuType != 2)
                                         continue;
-                                    else if ((fileData.getPath().contains(".etc.") && mGpuType != 2))
+                                    else if (path.contains(".etc.") && mGpuType != 2)
                                         continue;
-                                    else if ((fileData.getPath().contains(".pvr.") && mGpuType != 3))
+                                    else if (path.contains(".pvr.") && mGpuType != 3)
                                         continue;
                                 }
 
@@ -281,15 +376,17 @@ public class UpdateService extends Service {
                 }
             }
         }
+        return true;
     }
 
     public void updateGame() {
-        if (isGameUpdateExists()) {
-            Log.d("UpdateService", "updateGame exists");
-            //setUpdateStatus(UpdateActivity.UpdateStatus.DownloadGame);
-            downloadGame();
-            return;
-        }
+        // Horizon RP: APK self-update from the upstream channel is disabled.
+        // The upstream url_launcher APK is signed by x1y2z and carries a
+        // LOWER versionCode (159) than our Horizon builds (21xx), so Android
+        // always rejects it ("package appears to be invalid"). Horizon
+        // updates ship only via GitHub releases / manual install. We only
+        // ever download game DATA (files.json) from the channel.
+        Log.d("UpdateService", "updateGame: APK self-update disabled for Horizon RP; sending done");
         Log.d("UpdateService", "updateGame done");
         //setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
         File file = new File(getExternalFilesDir(null) + "/download/update.apk");
@@ -379,7 +476,7 @@ public class UpdateService extends Service {
             Log.d("x1y2z", "startDataUpdating " + mUpdateGameDataSize + " " + mUpdateGameDataSizeUpdated);
 
             mDownloadingStatus = true;
-            PRDownloader.download("https://samp-mobile.shop/files/" + arrayList.get(intRef.element), string.replace(arrayList1.get(intRef.element).toString(), ""), String.valueOf(arrayList1.get(intRef.element))).build().setOnStartOrResumeListener(null).setOnPauseListener(null).setOnCancelListener(null).setOnProgressListener(new OnProgressListener() {
+            PRDownloader.download(HorizonConfig.FILES_BASE_URL + arrayList.get(intRef.element), string.replace(arrayList1.get(intRef.element).toString(), ""), String.valueOf(arrayList1.get(intRef.element))).build().setOnStartOrResumeListener(null).setOnPauseListener(null).setOnCancelListener(null).setOnProgressListener(new OnProgressListener() {
                 @Override
                 public void onProgress(Progress progress) {
                     mDownloadingStatus = true;
@@ -389,7 +486,7 @@ public class UpdateService extends Service {
                         obtain.getData().putString("status", UpdateActivity.UpdateStatus.DownloadGameData.name());
                         obtain.getData().putBoolean("withProgress", true);
                         obtain.getData().putLong("current", longRef1.element+progress.currentBytes);
-                        obtain.getData().putLong("total", mUpdateGameDataSize/2);
+                        obtain.getData().putLong("total", mUpdateGameDataSize);
                         obtain.getData().putString("filename", (String)arrayList1.get(intRef.element));
                         obtain.getData().putLong("totalfiles", arrayList.size());
                         obtain.getData().putLong("currentfile", intRef.element);
@@ -501,14 +598,20 @@ public class UpdateService extends Service {
                 }
                 setUpdateStatus(UpdateActivity.UpdateStatus.Undefined);
                 mDownloadingStatus = false;
+                mDownloadGameRetries = 0;
                 Log.d("x1y2z", "completed");
             }
 
             @Override
             public void onError(Error error) {
                 mDownloadingStatus = false;
-                downloadGame();
-                Log.d("x1y2z", "error downloadgame");
+                Log.e("HorizonRP", "downloadgame error (retry " + mDownloadGameRetries + "): " + error);
+                if (mDownloadGameRetries < 3) {
+                    mDownloadGameRetries++;
+                    downloadGame();
+                } else {
+                    Log.e("HorizonRP", "giving up game download after retries; reenter launcher to try again");
+                }
             }
         });
 
@@ -526,12 +629,21 @@ public class UpdateService extends Service {
     public boolean isGameUpdateExists() {
         PackageInfo packageInfo = null;
         try {
-            packageInfo = getPackageManager().getPackageInfo("com.samp.mobile", PackageManager.GET_ACTIVITIES);
+            packageInfo = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_ACTIVITIES);
         } catch (PackageManager.NameNotFoundException e) {
             e.printStackTrace();
         }
+        if (packageInfo == null) {
+            Log.e("UpdateService", "Unable to read the installed Horizon RP package version");
+            return false;
+        }
         Log.d("x1y2z", "isGameUpdateExists -> currentVersion " + packageInfo.versionCode + " | mUpdateVersion " + this.mUpdateVersion);
-        return packageInfo.versionCode == this.mUpdateVersion ? false:true;
+        // Horizon RP: the upstream channel versionCode (159) lives in a
+        // different numbering space than our builds (21xx) and is signed by
+        // a different key, so it must never trigger an APK update. Only a
+        // strictly NEWER channel build would count — and even then the
+        // signature would not match, so we simply never self-update the APK.
+        return false;
     }
 
     private void sendLoadingScreen(boolean unpacking, String filename, long current, long total) {

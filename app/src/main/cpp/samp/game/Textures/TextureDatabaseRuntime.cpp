@@ -4,10 +4,73 @@
 
 #include "TextureDatabaseRuntime.h"
 #include "../vendor/armhook/patch.h"
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+// Horizon RP guard (logcat 2026-12-23): when the downloaded texdb cache is
+// missing, libGTASA's TextureDatabaseRuntime::Load() cannot open
+// texdb/<name>/<name>.txt, no database gets registered, and the very next
+// GetTexture() call (from CFont::Initialise via CTxdStore::TxdStoreFindCB)
+// dereferences a null database -> SIGSEGV at 0x110 in the NVEvent thread.
+// The Java launcher now refuses to start the engine until texdb exists,
+// and this native guard is the second line of defense: never call into
+// libGTASA for a database whose descriptor file is absent on disk.
+// g_pszStorage is "<externalFilesDir>/" (set from WarMedia), the same
+// root the Java side downloads texdb/ into.
+static bool HorizonTexdbPresent(const char *withName) {
+    if (!withName || !g_pszStorage) return false;
+    char path[1024];
+    std::snprintf(path, sizeof(path), "%stexdb/%s/%s.txt", g_pszStorage, withName, withName);
+    FILE *f = std::fopen(path, "rb");
+    if (!f) return false;
+    std::fclose(f);
+    return true;
+}
+
+// Some devices are classified as ETC by the launcher, but the live cache
+// channel does not publish ETC variants. Verify the complete payload pair
+// before asking libGTASA to load DXT. Do not query GL extensions here: Load()
+// runs during Initialise3D before this thread has a current GL context.
+static bool HorizonTexdbVariantPresent(const char *withName, const char *format) {
+    if (!withName || !format || !g_pszStorage) return false;
+    const char *extensions[] = {"dat", "tmb"};
+    for (const char *extension : extensions) {
+        char path[1024];
+        std::snprintf(path, sizeof(path), "%stexdb/%s/%s.%s.%s",
+                      g_pszStorage, withName, withName, format, extension);
+        FILE *file = std::fopen(path, "rb");
+        if (!file) return false;
+        std::fclose(file);
+    }
+    return true;
+}
+
+// True when at least one core database (mobile/txd/gta3/gta_int) is present.
+// Used by GetTexture(): with no database loaded at all, libGTASA crashes
+// instead of returning null, so we must short-circuit before calling it.
+static bool HorizonAnyCoreTexdbPresent() {
+    static const char *kCore[] = {"mobile", "txd", "gta3", "gta_int", "samp"};
+    for (const char *db : kCore) {
+        if (HorizonTexdbPresent(db)) return true;
+    }
+    return false;
+}
 
 TextureDatabaseRuntime* TextureDatabaseRuntime::Load(const char *withName, bool fullyLoad, TextureDatabaseFormat forcedFormat)
 {
-    return CHook::CallFunction<TextureDatabaseRuntime*>(g_libGTASA + (VER_x32 ? 0x001EA864 + 1 : 0x28771C), withName, fullyLoad, forcedFormat);
+    if (!HorizonTexdbPresent(withName)) {
+        FLog("Horizon RP: texdb '%s' missing on disk, skipping load (download game data in launcher)", withName ? withName : "(null)");
+        return nullptr;
+    }
+    TextureDatabaseFormat loadFormat = forcedFormat;
+    if (forcedFormat == TextureDatabaseFormat::DF_Default
+            && !HorizonTexdbVariantPresent(withName, "etc")
+            && HorizonTexdbVariantPresent(withName, "dxt")) {
+        loadFormat = TextureDatabaseFormat::DF_DXT;
+        FLog("Horizon RP: ETC cache missing for '%s'; loading verified DXT cache instead", withName);
+    }
+    return CHook::CallFunction<TextureDatabaseRuntime*>(g_libGTASA + (VER_x32 ? 0x001EA864 + 1 : 0x28771C), withName, fullyLoad, loadFormat);
 }
 
 void TextureDatabaseRuntime::Register(TextureDatabaseRuntime *toRegister) {
@@ -37,6 +100,9 @@ void TextureDatabaseRuntime::Unregister(TextureDatabaseRuntime *toUnregister) {
 }
 
 RwTexture* TextureDatabaseRuntime::GetTexture(const char *name) {
+    if (!name || !HorizonAnyCoreTexdbPresent()) {
+        return nullptr;
+    }
     return ((RwTexture*(*)(const char*))(g_libGTASA + (VER_x32 ? 0x001E9C64 + 1 : 0x286718)))(name);
 }
 

@@ -1,0 +1,304 @@
+{
+  "pack": "HORIZON RP — LOS SANTOS NEXT GENERATION WORLD",
+  "version": 1,
+  "engine_target": "GTA San Andreas / SA-MP (Android client in repo root) + open.mp",
+  "streamer_required": true,
+  "total_objects": 976,
+  "districts": [
+    {
+      "key": "downtown",
+      "name": "Downtown Los Santos",
+      "pawn_function": "Horizon_BuildDowntown",
+      "center": [
+        1560.0,
+        -1320.0
+      ],
+      "ground_z_approx": 12.0,
+      "radius": 260.0,
+      "objects": 82
+    },
+    {
+      "key": "vinewood",
+      "name": "Vinewood Hills",
+      "pawn_function": "Horizon_BuildVinewood",
+      "center": [
+        1420.0,
+        -820.0
+      ],
+      "ground_z_approx": 45.0,
+      "radius": 300.0,
+      "objects": 67
+    },
+    {
+      "key": "vespucci",
+      "name": "Vespucci Beach",
+      "pawn_function": "Horizon_BuildVespucci",
+      "center": [
+        430.0,
+        -1980.0
+      ],
+      "ground_z_approx": 6.0,
+      "radius": 220.0,
+      "objects": 53
+    },
+    {
+      "key": "richman",
+      "name": "Richman Premium Residential",
+      "pawn_function": "Horizon_BuildRichman",
+      "center": [
+        -120.0,
+        -1080.0
+      ],
+      "ground_z_approx": 25.0,
+      "radius": 240.0,
+      "objects": 36
+    },
+    {
+      "key": "rockford",
+      "name": "Rockford Luxury District",
+      "pawn_function": "Horizon_BuildRockford",
+      "center": [
+        -60.0,
+        -1420.0
+      ],
+      "ground_z_approx": 14.0,
+      "radius": 200.0,
+      "objects": 27
+    },
+    {
+      "key": "lamesa",
+      "name": "La Mesa Industrial",
+      "pawn_function": "Horizon_BuildLaMesa",
+      "center": [
+        1950.0,
+        -1650.0
+      ],
+      "ground_z_approx": 10.0,
+      "radius": 280.0,
+      "objects": 41
+    },
+    {
+      "key": "lsia",
+      "name": "Los Santos International Airport",
+      "pawn_function": "Horizon_BuildLSIA",
+      "center": [
+        120.0,
+        -1850.0
+      ],
+      "ground_z_approx": 8.0,
+      "radius": 380.0,
+      "objects": 19
+    },
+    {
+      "key": "port",
+      "name": "Port of Los Santos",
+      "pawn_function": "Horizon_BuildPort",
+      "center": [
+        2480.0,
+        -1900.0
+      ],
+      "ground_z_approx": 8.0,
+      "radius": 320.0,
+      "objects": 41
+    },
+    {
+      "key": "sandyshores",
+      "name": "Sandy Shores (Bone County)",
+      "pawn_function": "Horizon_BuildSandyShores",
+      "center": [
+        -1650.0,
+        1150.0
+      ],
+      "ground_z_approx": 35.0,
+      "radius": 300.0,
+      "objects": 45
+    },
+    {
+      "key": "chiliad",
+      "name": "Mount Chiliad Region",
+      "pawn_function": "Horizon_BuildChiliad",
+      "center": [
+        -2280.0,
+        2480.0
+      ],
+      "ground_z_approx": 300.0,
+      "radius": 420.0,
+      "objects": 43
+    },
+    {
+      "key": "h_island",
+      "name": "Horizon Island",
+      "pawn_function": "Horizon_BuildHorizonIsland",
+      "center": [
+        -1500.0,
+        -1550.0
+      ],
+      "ground_z_approx": 2.0,
+      "radius": 320.0,
+      "objects": 101
+    },
+    {
+      "key": "h_financial",
+      "name": "Horizon Financial District",
+      "pawn_function": "Horizon_BuildHorizonFinancial",
+      "center": [
+        2320.0,
+        -1180.0
+      ],
+      "ground_z_approx": 10.0,
+      "radius": 300.0,
+      "objects": 45
+    },
+    {
+      "key": "h_arena",
+      "name": "Horizon Arena",
+      "pawn_function": "Horizon_BuildHorizonArena",
+      "center": [
+        1600.0,
+        -1850.0
+      ],
+      "ground_z_approx": 12.0,
+      "radius": 240.0,
+      "objects": 51
+    },
+    {
+      "key": "h_motorplex",
+      "name": "Horizon Motorplex",
+      "pawn_function": "Horizon_BuildHorizonMotorplex",
+      "center": [
+        -1450.0,
+        -450.0
+      ],
+      "ground_z_approx": 30.0,
+      "radius": 380.0,
+      "objects": 119
+    },
+    {
+      "key": "h_resort",
+      "name": "Horizon Resort",
+      "pawn_function": "Horizon_BuildHorizonResort",
+      "center": [
+        350.0,
+        -2130.0
+      ],
+      "ground_z_approx": 6.0,
+      "radius": 220.0,
+      "objects": 50
+    },
+    {
+      "key": "h_metro",
+      "name": "Horizon Metro",
+      "pawn_function": "Horizon_BuildHorizonMetro",
+      "center": [
+        1500.0,
+        -1400.0
+      ],
+      "ground_z_approx": 12.0,
+      "radius": 200.0,
+      "objects": 34
+    },
+    {
+      "key": "h_tech",
+      "name": "Horizon Tech Park",
+      "pawn_function": "Horizon_BuildHorizonTech",
+      "center": [
+        -1020.0,
+        -680.0
+      ],
+      "ground_z_approx": 18.0,
+      "radius": 280.0,
+      "objects": 51
+    },
+    {
+      "key": "h_wildlands",
+      "name": "Horizon Wildlands",
+      "pawn_function": "Horizon_BuildHorizonWildlands",
+      "center": [
+        -1700.0,
+        1700.0
+      ],
+      "ground_z_approx": 60.0,
+      "radius": 380.0,
+      "objects": 71
+    }
+  ],
+  "spawns": [
+    {
+      "name": "Los Santos International Airport",
+      "position": [
+        120.0,
+        -1950.0,
+        12.0
+      ],
+      "angle": 90.0
+    },
+    {
+      "name": "Downtown Los Santos",
+      "position": [
+        1560.0,
+        -1300.0,
+        16.0
+      ],
+      "angle": 180.0
+    },
+    {
+      "name": "Vespucci Beach",
+      "position": [
+        430.0,
+        -2000.0,
+        10.0
+      ],
+      "angle": 270.0
+    },
+    {
+      "name": "Horizon Island Marina",
+      "position": [
+        -1500.0,
+        -1550.0,
+        8.0
+      ],
+      "angle": 90.0
+    },
+    {
+      "name": "Horizon Motorplex",
+      "position": [
+        -1450.0,
+        -450.0,
+        34.0
+      ],
+      "angle": 0.0
+    },
+    {
+      "name": "Port of Los Santos",
+      "position": [
+        2480.0,
+        -1900.0,
+        12.0
+      ],
+      "angle": 180.0
+    },
+    {
+      "name": "Sandy Shores",
+      "position": [
+        -1650.0,
+        1150.0,
+        39.0
+      ],
+      "angle": 90.0
+    },
+    {
+      "name": "Mount Chiliad Viewpoint",
+      "position": [
+        -2280.0,
+        2480.0,
+        305.0
+      ],
+      "angle": 0.0
+    }
+  ],
+  "notes": [
+    "Ground Z values are approximations: verify every district once in a map editor before shipping.",
+    "Stock GTA SA/SA-MP model IDs only (verified). Custom DFF/TXD pack is a separate step — see docs/BUILD_DFF_TXD.md.",
+    "Chiliad summit and Wildlands camp Z values vary with terrain and need the most editor checking."
+  ]
+}

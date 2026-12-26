@@ -1,0 +1,39 @@
+# HORIZON RP — LOS SANTOS NEXT GENERATION WORLD (server.cfg example)
+# Copy to your SA-MP / open.mp server root as server.cfg and adjust.
+
+hostname HORIZON RP — LOS SANTOS NEXT GENERATION WORLD
+language English
+
+# --- Map gamemode -----------------------------------------------------------
+# Compile horizon-map/gamemode/horizon_rp.pwn with pawncc, put horizon_rp.amx in
+# filterscripts/, and keep the streamer plugin loaded (plugins/).
+gamemode0 grandlarc 1
+filterscripts horizon_rp
+plugins streamer
+
+# --- World ------------------------------------------------------------------
+# IMPORTANT: Horizon RP builds an expanded Los Santos on the San Andreas
+# landmass. Do NOT use a GTA V map or any third-party .dff/.txd map pack here;
+# the Horizon districts are dynamic objects (see docs/MAP_LAYOUT.md).
+mapname Los Santos (San Andreas) — Horizon RP expansion
+weburl https://samp-mobile.shop
+
+# --- Networking / client ----------------------------------------------------
+bind 0.0.0.0
+port 8899
+maxplayers 100
+announce 1
+query 1
+rcon 0
+maxnpc 0
+
+# Streamer tuning (streamer plugin defaults are fine for ~1k objects;
+# raise stream_radius if your server feels pop-in heavy on fast vehicles).
+# streamer_visible_items 200
+# stream_radius 200.0
+# stream_rate 1000
+
+# --- Logging ----------------------------------------------------------------
+logtimeformat [%H:%M:%S]
+logqueries 0
+chatlogging 1

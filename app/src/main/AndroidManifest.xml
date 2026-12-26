@@ -30,6 +30,9 @@
         android:name="android.software.leanback"
         android:required="false" />
     <uses-feature
+        android:name="android.hardware.gamepad"
+        android:required="false" />
+    <uses-feature
         android:name="android.hardware.bluetooth"
         android:required="false" />
     <uses-feature
@@ -74,29 +77,43 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustPan"
             android:exported="true">
-        <intent-filter>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
+        <!-- Horizon RP: SAMP must NOT be a LAUNCHER activity. Direct launch
+             bypassed SplashActivity/UpdateService, so the ~1 GB texdb game
+             cache was never downloaded and the native engine crashed with
+             SIGSEGV in CFont::Initialise. The launcher (SplashActivity ->
+             MainActivity) is the only entry point now; it downloads the
+             cache first and only then starts SAMP. -->
     </activity>
 
     <activity
         android:name=".launcher.MainActivity"
-        android:screenOrientation="portrait"
+        android:screenOrientation="landscape"
         android:theme="@style/Theme.AppCompat.NoActionBar"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
         android:windowSoftInputMode="adjustNothing">
     </activity>
 
     <activity
         android:name=".launcher.SplashActivity"
-        android:screenOrientation="portrait"
+        android:screenOrientation="landscape"
         android:exported="true"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
         android:theme="@style/Theme.AppCompat.NoActionBar">
+        <!-- Horizon RP: the launcher icon now opens SplashActivity, which
+             detects the GPU, checks/downloads the texdb game cache via
+             UpdateService, and only then enters MainActivity. SAMP itself
+             is no longer directly launchable (see above). -->
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent-filter>
     </activity>
 
     <activity
         android:name=".launcher.UpdateActivity"
-        android:screenOrientation="portrait"
+        android:screenOrientation="landscape"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar">
     </activity>
 

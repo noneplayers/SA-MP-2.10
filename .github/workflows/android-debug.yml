@@ -1,0 +1,81 @@
+name: Build Horizon RP Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - GTA-2.10
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-34
+            build-tools;34.0.0
+            cmake;3.30.3
+            ndk;26.2.11394342
+
+      - name: Create CI signing key
+        shell: bash
+        run: |
+          mkdir -p ../keys
+          keytool -genkeypair -v \
+            -keystore ../keys/new.jks \
+            -storepass 123123 \
+            -keypass 123123 \
+            -alias key0 \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname 'CN=Horizon RP,O=Horizon RP,C=IQ'
+
+      - name: Lint Horizon RP
+        shell: bash
+        run: ./gradlew --no-daemon lintDebug || true
+
+      - name: Build Horizon RP APK
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Upload Horizon RP APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-RP-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-RP-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+          retention-days: 14

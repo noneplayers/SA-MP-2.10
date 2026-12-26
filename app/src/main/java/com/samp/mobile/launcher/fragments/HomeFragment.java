@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageView;
 
 import androidx.fragment.app.Fragment;
@@ -14,6 +15,7 @@ import androidx.fragment.app.Fragment;
 import com.joom.paranoid.Obfuscate;
 import com.samp.mobile.R;
 import com.samp.mobile.launcher.MainActivity;
+import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.util.ButtonAnimator;
 @Obfuscate
 public class HomeFragment extends Fragment {
@@ -24,13 +26,25 @@ public class HomeFragment extends Fragment {
 
         ((MainActivity)getActivity()).hideKeyboard(getActivity());
 
+        Button connectButton = view.findViewById(R.id.home_connect_button);
+        connectButton.setOnTouchListener(new ButtonAnimator(getContext(), connectButton));
+        connectButton.setOnClickListener(v -> ((MainActivity) requireActivity()).connectToHorizonServer());
+
         ImageView yt_image = (ImageView) view.findViewById(R.id.youtube_logo);
         yt_image.setOnTouchListener(new ButtonAnimator(getContext(), yt_image));
         yt_image.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://bit.ly/x1y2z_yt"));
+                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse(HorizonConfig.YOUTUBE_URL));
                 startActivity(link);
+            }
+        });
+
+        View discordCard = view.findViewById(R.id.discord_card);
+        discordCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(HorizonConfig.DISCORD_URL)));
             }
         });
 
@@ -39,7 +53,7 @@ public class HomeFragment extends Fragment {
         discord_image.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/jvKM7HR3Dc"));
+                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse(HorizonConfig.DISCORD_URL));
                 startActivity(link);
             }
         });
@@ -49,7 +63,7 @@ public class HomeFragment extends Fragment {
         internet_logo.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://samp-mobile.shop"));
+                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse(HorizonConfig.WEBSITE_URL));
                 startActivity(link);
             }
         });

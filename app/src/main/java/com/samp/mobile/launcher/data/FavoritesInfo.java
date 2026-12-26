@@ -37,7 +37,7 @@ public class FavoritesInfo {
                 int i2 = jSONObject.getInt("id");
                 int i3 = jSONObject.getInt("serverid");
                 String str = "";
-                int i4 = 7777;
+                int i4 = 8899;
                 if (!jSONObject.isNull("ip")) {
                     str = jSONObject.getString("ip");
                 }
@@ -82,7 +82,22 @@ public class FavoritesInfo {
         }
     }
 
+    /** Replace legacy/custom favourites with the single server this launcher is built for. */
+    public static void PinServerOnly(Context context, String ip, int port) {
+        if (!bLoaded) {
+            Load(context);
+        }
+        serverList.clear();
+        serverList.add(new FavoriteServerData(0, 0, ip, port));
+        bLoaded = true;
+        Save(context);
+    }
+
     public static boolean AddServer(Context context, int i, int i2, String str, int i3) {
+        if (!com.samp.mobile.launcher.config.HorizonConfig.SERVER_IP.equals(str)
+                || com.samp.mobile.launcher.config.HorizonConfig.SERVER_PORT != i3) {
+            return false;
+        }
         if (!bLoaded) {
             Load(context);
         }
@@ -98,6 +113,10 @@ public class FavoritesInfo {
     }
 
     public static boolean RemoveServer(Context context, String str, int i) {
+        if (com.samp.mobile.launcher.config.HorizonConfig.SERVER_IP.equals(str)
+                && com.samp.mobile.launcher.config.HorizonConfig.SERVER_PORT == i) {
+            return false;
+        }
         if (!bLoaded) {
             Load(context);
         }

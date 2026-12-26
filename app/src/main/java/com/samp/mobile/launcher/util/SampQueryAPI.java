@@ -124,6 +124,14 @@ public final class SampQueryAPI {
         }
     }
 
+    /** Closes the UDP socket if open. Callers must invoke on every path. */
+    public void close() {
+        if (f7277a != null) {
+            try { f7277a.close(); } catch (Exception ignored) { }
+            f7277a = null;
+        }
+    }
+
     /* renamed from: d */
     public boolean mo7166d() {
         DatagramSocket datagramSocket;

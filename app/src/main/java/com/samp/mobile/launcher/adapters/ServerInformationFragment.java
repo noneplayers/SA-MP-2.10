@@ -25,7 +25,10 @@ import com.samp.mobile.R;
 import com.samp.mobile.game.GTASA;
 import com.samp.mobile.game.SAMP;
 import com.samp.mobile.launcher.MainActivity;
+import com.samp.mobile.launcher.config.HorizonConfig;
 import com.samp.mobile.launcher.util.ButtonAnimator;
+import com.samp.mobile.launcher.util.ConfigValidator;
+import com.samp.mobile.launcher.util.DialogSizer;
 import com.samp.mobile.launcher.util.SAMPServerInfo;
 import com.samp.mobile.launcher.util.SharedPreferenceCore;
 
@@ -93,16 +96,15 @@ public class ServerInformationFragment extends Dialog {
         mConnect.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                File file = new File(activity.getExternalFilesDir(null) + "/SAMP/settings.ini");
-                if(file.exists()) {
-                    try {
-                        Wini wini = new Wini(file);
-                        wini.put("client", "host", sampServerInfo.getAddress());
-                        wini.put("client", "port", sampServerInfo.getPort());
-                        wini.store();
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
+                // Never trust a list entry to choose the destination: this build is pinned.
+                File file = new File(activity.getExternalFilesDir(null), "SAMP/settings.ini");
+                try {
+                    Wini wini = new Wini(file);
+                    wini.put("client", "host", HorizonConfig.SERVER_IP);
+                    wini.put("client", "port", HorizonConfig.SERVER_PORT);
+                    wini.store();
+                } catch (IOException e) {
+                    e.printStackTrace();
                 }
 
                 if(new SharedPreferenceCore().getBoolean(getContext(), "MLOADER"))
@@ -137,26 +139,16 @@ public class ServerInformationFragment extends Dialog {
                     }
                 }
 
-                File file1 = new File(activity.getExternalFilesDir(null) + "/Text/american.dxt");
-                if(!file1.exists())
-                {
-                    File file2 = new File(activity.getExternalFilesDir(null) + "/Textures/fonts/RussianFont.png");
-                    if(!file2.exists())
-                    {
-                        Toast.makeText(activity, "Some important files in your modified data are missing, such as \"Text\" and \"Textures\"" +
-                                "Please, fix it and after try again. ( You can get that files in my discord channel )", Toast.LENGTH_LONG).show();
-
-                        dismiss();
-                    }
-                    else {
-                        activity.startActivity(new Intent(activity, SAMP.class));
-                        activity.finish();
-                        dismiss();
-                    }
-                }
-                else {
+                if (ConfigValidator.validateConfigFiles(activity)
+                        && ConfigValidator.areGameFilesReady(activity)) {
                     activity.startActivity(new Intent(activity, SAMP.class));
                     activity.finish();
+                    dismiss();
+                } else {
+                    Toast.makeText(activity,
+                            "ملفات اللعبة ناقصة. أعد فتح اللانشر لإكمال تجهيز الكاش داخل:\n"
+                                    + activity.getExternalFilesDir(null).getAbsolutePath(),
+                            Toast.LENGTH_LONG).show();
                     dismiss();
                 }
             }
@@ -172,4 +164,9 @@ public class ServerInformationFragment extends Dialog {
         });
     }
 
+    @Override
+    public void show() {
+        super.show();
+        DialogSizer.fitToScreen(this, 560);
+    }
 }
