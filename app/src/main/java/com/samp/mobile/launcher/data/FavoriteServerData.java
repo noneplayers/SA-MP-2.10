@@ -4,8 +4,8 @@ public class FavoriteServerData {
 
     public int id = 0;
 
-    public String ip = "46.224.77.130";
-    public int port = 8899;
+    public String ip = "85.208.9.224";
+    public int port = 5774;
     public boolean queried;
     public int serverid = 0;
 

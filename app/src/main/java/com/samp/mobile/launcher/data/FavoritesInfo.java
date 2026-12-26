@@ -37,7 +37,7 @@ public class FavoritesInfo {
                 int i2 = jSONObject.getInt("id");
                 int i3 = jSONObject.getInt("serverid");
                 String str = "";
-                int i4 = 8899;
+                int i4 = 5774;
                 if (!jSONObject.isNull("ip")) {
                     str = jSONObject.getString("ip");
                 }

@@ -20,7 +20,7 @@ weburl https://samp-mobile.shop
 
 # --- Networking / client ----------------------------------------------------
 bind 0.0.0.0
-port 8899
+port 5774
 maxplayers 100
 announce 1
 query 1

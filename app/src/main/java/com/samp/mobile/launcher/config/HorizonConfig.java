@@ -21,8 +21,8 @@ public final class HorizonConfig {
     public static final String SERVER_SHORT_NAME = "Horizon RP";
 
     /** Built-in Horizon RP server (added to favourites on first launch). */
-    public static final String SERVER_IP = "46.224.77.130";
-    public static final int SERVER_PORT = 8899;
+    public static final String SERVER_IP = "85.208.9.224";
+    public static final int SERVER_PORT = 5774;
 
     /** Game-data update channel (client_config.json + files/). */
     public static final String UPDATE_BASE_URL = "https://samp-mobile.shop";

@@ -63,12 +63,12 @@
                 android:padding="14dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="5dp" android:visibility="gone">
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="عنوان السيرفر" android:textColor="#C9D2E2" android:textSize="14sp" />
-                    <TextView android:id="@+id/server_ip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="46.224.77.130" android:textColor="@color/white" android:textDirection="ltr" android:gravity="end" android:textSize="14sp" />
+                    <TextView android:id="@+id/server_ip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="85.208.9.224" android:textColor="@color/white" android:textDirection="ltr" android:gravity="end" android:textSize="14sp" />
                 </LinearLayout>
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#24FFFFFF" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="5dp" android:visibility="gone">
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="المنفذ" android:textColor="#C9D2E2" android:textSize="14sp" />
-                    <TextView android:id="@+id/server_port" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="8899" android:textColor="@color/white" android:textDirection="ltr" android:textSize="14sp" />
+                    <TextView android:id="@+id/server_port" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5774" android:textColor="@color/white" android:textDirection="ltr" android:textSize="14sp" />
                 </LinearLayout>
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#24FFFFFF" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingVertical="5dp">

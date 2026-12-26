@@ -25,7 +25,7 @@
     <string name="server_add_hint">عنوان IP:المنفذ</string>
     <string name="server_add_button">إضافة</string>
     <string name="server_fixed_notice">هذا اللانشر مخصص حصراً لسيرفر Horizon RP. لا يمكن إضافة عنوان أو منفذ آخر.</string>
-    <string name="server_fixed_address">46.224.77.130:8899</string>
+    <string name="server_fixed_address">85.208.9.224:5774</string>
     <string name="server_already_added">السيرفر مضاف إلى المفضلة مسبقاً.</string>
     <string name="server_invalid_address">العنوان غير صحيح. استخدم الصيغة IP:المنفذ.</string>
     <string name="game_files_missing">ملفات اللعبة أو الكاش غير مكتملة. سنفتح شاشة التحقق والتنزيل.</string>
