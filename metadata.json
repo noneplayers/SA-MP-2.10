@@ -1,0 +1,5 @@
+{
+  "name": "samp-mobile-portal",
+  "description": "Project information, version comparison, donation methods, and community links for SAMP Mobile (SA-MP 2.10 & 2.11 Android client).",
+  "requestFramePermissions": []
+}
