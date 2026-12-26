@@ -1799,6 +1799,24 @@ void InstallUrezHooks()
     *(char*)(g_libGTASA + (VER_x32 ? 0x1E8C04 : 0x71406F) + 12) = 'd';
     *(char*)(g_libGTASA + (VER_x32 ? 0x1E8C04 : 0x71406F) + 13) = 'x';
     *(char*)(g_libGTASA + (VER_x32 ? 0x1E8C04 : 0x71406F) + 14) = 't';
+
+    // Horizon RP (logcat 2026-12-26, TECNO CK8n / Mali-G77): the engine picks
+    // the ETC cache on Mali GPUs and opens texdb/<db>/<db>.etc.tmb, but the
+    // cache channel publishes only .dxt/.pvr sets -> file not found -> SIGSEGV
+    // in libGTASA right after InitialiseRenderWare. Same trick as the .pvr
+    // patch above: point the engine's ETC file names at the DXT cache, so every
+    // ETC lookup (including ones made inside libGTASA) resolves to files that
+    // the launcher actually downloads.
+    const uintptr_t etcNames[] = {
+            g_libGTASA + (VER_x32 ? 0x1E878C : 0x714017),   // "texdb/%s/%s.etc.tmb"
+            g_libGTASA + (VER_x32 ? 0x1E8BF4 : 0x71407F)    // "texdb/%s/%s.etc"
+    };
+    for (uintptr_t name : etcNames) {
+        CHook::UnFuck(name);
+        *(char*)(name + 12) = 'd';
+        *(char*)(name + 13) = 'x';
+        *(char*)(name + 14) = 't';
+    }
 }
 
 void InstallSpecialHooks()
