@@ -32,8 +32,16 @@ public:
 
 		if (countdown > 0 && recording() == 1) countdown--;
 		if (countdown == 0 && recording() == 1) setRecording(0);
-		renderer->drawImage(absolutePosition(), absolutePosition() + size(),
-			recording() ? m_texture_micro_on->raster : m_texture_micro_off->raster);
+		// The icons come from the "samp" texture database; if they are
+		// missing there, fall back to the plain "TALK" button instead of
+		// dereferencing a null texture (SIGSEGV right after connecting).
+		RwTexture* tex = recording() ? m_texture_micro_on : m_texture_micro_off;
+		if (!tex) tex = m_texture_micro_on ? m_texture_micro_on : m_texture_micro_off;
+		if (!tex || !tex->raster) {
+			Button::draw(renderer);
+			return;
+		}
+		renderer->drawImage(absolutePosition(), absolutePosition() + size(), tex->raster);
 
 		//MyLog2("%f,%f",absolutePosition(), absolutePosition() + size());
 		//MyLog2("countdown %d", countdown);
