@@ -1,4 +1,5 @@
 #include "../main.h"
+#include <unistd.h>
 #include "imguiwrapper.h"
 #include "uisettings.h"
 
@@ -57,8 +58,22 @@ bool ImGuiWrapper::initialize()
 		0
     };
 	
-	ImFont* font = io.Fonts->AddFontFromFileTTF(m_fontPath.c_str(),
-		UISettings::fontSize(), &fontCfg, ranges);
+	// AddFontFromFileTTF asserts (abort) when the file cannot be opened, so
+	// check first and fall back to the font embedded in ImGui instead of
+	// crashing the whole game.
+	ImFont* font = nullptr;
+	if (access(m_fontPath.c_str(), R_OK) == 0)
+	{
+		font = io.Fonts->AddFontFromFileTTF(m_fontPath.c_str(),
+			UISettings::fontSize(), &fontCfg, ranges);
+	}
+
+	if (font == nullptr)
+	{
+		ImFontConfig defaultCfg;
+		defaultCfg.SizePixels = UISettings::fontSize();
+		font = io.Fonts->AddFontDefault(&defaultCfg);
+	}
 
 	if (font == nullptr)
 	{

@@ -1,6 +1,7 @@
 ﻿#include <jni.h>
 #include <pthread.h>
 #include <syscall.h>
+#include <unistd.h>
 
 #include "main.h"
 #include "game/game.h"
@@ -326,7 +327,19 @@ void InitGui()
 	Plugin::OnPluginLoad();
 	Plugin::OnSampLoad();
 
-	std::string font_path = string_format("%sSAMP/fonts/%s", g_pszStorage, FONT_NAME);
+	// The updater (files.json) installs fonts to "<storage>fonts/", not
+	// "<storage>SAMP/fonts/". Loading the wrong path made ImGui assert in
+	// AddFontFromFileTTF -> SIGABRT on startup (logcat 2026-12-26).
+	// Try the real location first, keep the legacy one as a fallback.
+	std::string font_path = string_format("%sfonts/%s", g_pszStorage, FONT_NAME);
+	if (access(font_path.c_str(), R_OK) != 0)
+	{
+		std::string legacy_path = string_format("%sSAMP/fonts/%s", g_pszStorage, FONT_NAME);
+		if (access(legacy_path.c_str(), R_OK) == 0)
+			font_path = legacy_path;
+		else
+			FLog("Warning: UI font not found at %s or %s; using built-in font", font_path.c_str(), legacy_path.c_str());
+	}
 	pUI = new UI(ImVec2(RsGlobal->maximumWidth, RsGlobal->maximumHeight), font_path.c_str());
 	pUI->initialize();
 	pUI->performLayout();
